@@ -33,16 +33,16 @@
       "active": true,
       "title": "Have to buy ticket",
       "message": "Today Or Tomorrow you have buy ticket",
-      "date": "2026-12-02",
+      "date": "2026-12-03",
       "time": "18:55"
     },
     {
       "icon": "🎟",
       "repeat": "date",
       "active": true,
-      "title": "Have to buy ticket (For 13 Nov)",
+      "title": "Have to buy ticket (For 14 Dec)",
       "message": "Buy Train ticket",
-      "date": "2026-12-03",
+      "date": "2026-12-04",
       "time": "18:55"
     },
     {

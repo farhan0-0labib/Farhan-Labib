@@ -36,7 +36,7 @@ function nav(){
   <div class="navlinks">${links.map(([l,u])=>`<a class="${cur===u?'active':''}" href="${u}">${l}</a>`).join('')}</div>
   <button class="icon-btn" id="theme" aria-label="Toggle theme">◐</button><a class="admin-btn" href="admin/">⚙ Admin</a></nav></header>`;
 }
-const footer=()=>`<footer><div>© ${new Date().getFullYear()} ${esc(siteData.name)} · Made with care</div><div class="foot-links">${(siteData.socials||[]).map(s=>`<a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer">${esc(s.name)}</a>`).join('')}<a href="admin/">Admin</a></div></footer><div id="progress"></div><button id="top" aria-label="Back to top">↑</button>`;
+const footer=()=>`<footer><div>© <a href="money.html" tabindex="-1" aria-hidden="true" style="color:inherit;text-decoration:none;cursor:default;-webkit-tap-highlight-color:transparent">${new Date().getFullYear()}</a> ${esc(siteData.name)} · Made with care</div><div class="foot-links">${(siteData.socials||[]).map(s=>`<a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer">${esc(s.name)}</a>`).join('')}<a href="admin/">Admin</a></div></footer><div id="progress"></div><button id="top" aria-label="Back to top">↑</button>`;
 const photo=()=>siteData.photo?`<img class="avatar" src="${esc(siteData.photo)}" alt="${esc(siteData.name)}">`:`<div class="avatar">${esc((siteData.name||'F').trim().charAt(0).toUpperCase())}</div>`;
 
 function postCard(p){

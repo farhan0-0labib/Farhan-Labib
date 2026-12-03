@@ -11,9 +11,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 :root{--acc:#1f6f4a;--serif:Georgia,"Iowan Old Style","Palatino Linotype",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-[data-theme=light]{--bg:#f3f0e8;--card:#fbfaf6;--card2:#ece9df;--line:#dcd8ca;--text:#1c2420;--mut:#6b7168;--inc:#166534;--exp:#b91c1c}
-[data-theme=dark]{--bg:#151816;--card:#1d211e;--card2:#262b27;--line:#323833;--text:#ece9e0;--mut:#98a095;--inc:#4ade80;--exp:#f87171}
-[data-theme=amoled]{--bg:#000;--card:#0c0d0c;--card2:#171917;--line:#242724;--text:#eeeeea;--mut:#8f958c;--inc:#4ade80;--exp:#f87171}
+[data-theme=light]{--bg:#f3f0e8;--card:#fbfaf6;--card2:#ece9df;--line:#dcd8ca;--text:#1c2420;--mut:#6b7168;--inc:#166534;--exp:#b91c1c;--xfer:#2563eb}
+[data-theme=dark]{--bg:#151816;--card:#1d211e;--card2:#262b27;--line:#323833;--text:#ece9e0;--mut:#98a095;--inc:#4ade80;--exp:#f87171;--xfer:#60a5fa}
+[data-theme=amoled]{--bg:#000;--card:#0c0d0c;--card2:#171917;--line:#242724;--text:#eeeeea;--mut:#8f958c;--inc:#4ade80;--exp:#f87171;--xfer:#60a5fa}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--sans)}
@@ -69,7 +69,7 @@ nav .brand,nav .sp,nav .lockb{display:none}
 .ic{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-family:var(--serif);font-weight:700;font-size:1rem;flex:none}
 .mid{flex:1;min-width:0}.mid b{display:block;font-weight:600}
 .mid span{display:block;color:var(--mut);font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.amt{font-family:var(--serif);font-weight:700;white-space:nowrap}.amt.income{color:var(--inc)}.amt.expense{color:var(--exp)}
+.amt{font-family:var(--serif);font-weight:700;white-space:nowrap}.amt.income{color:var(--inc)}.amt.expense{color:var(--exp)}.amt.transfer{color:var(--xfer)}.ic.x{background:color-mix(in srgb,var(--xfer) 16%,transparent);color:var(--xfer)}
 .del{background:none;border:0;color:var(--mut);font-size:1rem;padding:6px;cursor:pointer;opacity:.7}.del:hover{color:var(--exp);opacity:1}
 .empty{text-align:center;color:var(--mut);padding:34px 0}
 #offline{background:#b4530922;border:1px solid #b4530966;color:#b45309;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:.82rem}
@@ -85,7 +85,7 @@ nav .brand,nav .sp,nav .lockb{display:none}
 .seg{display:flex;background:var(--card2);border-radius:10px;padding:3px;gap:3px}
 .seg button{flex:1;border:0;background:none;border-radius:8px;padding:8px;cursor:pointer;color:var(--mut);font-weight:600}
 .seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px #0002}
-.seg.t button.on[data-v=expense]{background:var(--exp);color:#fff}.seg.t button.on[data-v=income]{background:var(--inc);color:#fff}
+.seg.t button.on[data-v=expense]{background:var(--exp);color:#fff}.seg.t button.on[data-v=income]{background:var(--inc);color:#fff}.seg.t button.on[data-v=transfer]{background:var(--xfer);color:#fff}
 [data-theme=dark] .seg.t button.on,[data-theme=amoled] .seg.t button.on{color:#111}
 .sw{display:flex;gap:10px;margin-top:6px}.sw i{width:30px;height:30px;border-radius:50%;cursor:pointer;border:3px solid var(--card);outline:2px solid transparent}.sw i.on{outline-color:var(--text)}
 
@@ -194,10 +194,11 @@ nav .brand,nav .sp,nav .lockb{display:none}
 <div id="shade" hidden></div>
 <div id="sheet" hidden>
   <h2>New transaction</h2>
-  <div class="seg t" id="tSeg"><button data-v="expense" class="on">Expense</button><button data-v="income">Income</button></div>
+  <div class="seg t" id="tSeg"><button data-v="expense" class="on">Expense</button><button data-v="income">Income</button><button data-v="transfer">Transfer</button></div>
   <label>Amount (৳)</label><input id="amount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0">
-  <div class="row"><div><label>Account</label><select id="acct"></select></div><div><label>Date</label><input type="date" id="date"></div></div>
-  <label>Category</label><select id="cat"></select>
+  <div class="row"><div><label id="acctLbl">Account</label><select id="acct"></select></div><div><label>Date</label><input type="date" id="date"></div></div>
+  <div id="toWrap" hidden><label>To account</label><select id="toAcct"></select></div>
+  <div id="catWrap"><label>Category</label><select id="cat"></select></div>
   <label>Note (optional)</label><input id="note" maxlength="200" placeholder="e.g. Lunch" autocomplete="off">
   <div class="row" style="margin-top:16px"><button class="btn alt big" id="cancel">Cancel</button><button class="btn big" id="save">Save</button></div>
 </div>
@@ -230,11 +231,17 @@ const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}, l
 
 let accts=[],tx=[],view='home',filter='all',mon=new Date(new Date().getFullYear(),new Date().getMonth(),1),ttype='expense',busy=false;
 const acct=id=>accts.find(a=>a.id===id);
+/* effect of one transaction on a set of accounts (transfers: +in, -out) */
+const eff=(t,ids)=>{const a=+t.amount;return t.type==='income'?a:t.type==='expense'?-a:(ids.has(t.to_account_id)?a:0)-(ids.has(t.account_id)?a:0)};
 
 /* balance of a list of accounts; `before` = only transactions dated before this day */
 function bal(list,before){
   const ids=new Set(list.map(a=>a.id));let b=list.reduce((s,a)=>s+Number(a.opening_balance),0);
-  for(const t of tx)if(ids.has(t.account_id)&&(!before||t.tx_date<before))b+=t.type==='income'?+t.amount:-t.amount;
+  for(const t of tx){
+    if(before&&t.tx_date>=before)continue;const a=+t.amount;
+    if(t.type==='transfer'){if(ids.has(t.account_id))b-=a;if(ids.has(t.to_account_id))b+=a}   // money moves between accounts
+    else if(ids.has(t.account_id))b+=t.type==='income'?a:-a;
+  }
   return b;
 }
 
@@ -294,17 +301,18 @@ function renderHome(){
   $('#chips').innerHTML=`<div class="chip ${filter==='all'?'on':''}" data-f="all"><span>All accounts</span><b>${fmt(bal(accts))}</b></div>`+
     accts.map(a=>`<div class="chip ${filter===a.id?'on':''}" data-f="${a.id}"><span>${esc(a.name)}${a.name.toLowerCase()===(a.type==='cash'?'cash':'bank')?'':' · '+(a.type==='cash'?'Cash':'Bank')}</span><b>${fmt(bal([a]))}</b></div>`).join('');
   const s=ds(mon),e=ds(new Date(mon.getFullYear(),mon.getMonth()+1,1)),ids=new Set(sel.map(a=>a.id));
-  const rows=tx.filter(t=>ids.has(t.account_id)&&t.tx_date>=s&&t.tx_date<e);
-  let i=0,x=0;rows.forEach(t=>t.type==='income'?i+=+t.amount:x+=+t.amount);
+  const rows=tx.filter(t=>(ids.has(t.account_id)||ids.has(t.to_account_id))&&t.tx_date>=s&&t.tx_date<e);
+  let i=0,x=0;rows.forEach(t=>{if(t.type==='income')i+=+t.amount;else if(t.type==='expense')x+=+t.amount});
   $('#mlbl').textContent=mon.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
   $('#inc').textContent=fmt(i);$('#exp').textContent=fmt(x);
   let h='',last='';
   for(const t of rows){
-    if(t.tx_date!==last){last=t.tx_date;const net=rows.filter(r=>r.tx_date===last).reduce((n,r)=>n+(r.type==='income'?+r.amount:-r.amount),0);
+    if(t.tx_date!==last){last=t.tx_date;const net=rows.filter(r=>r.tx_date===last).reduce((n,r)=>n+eff(r,ids),0);
       h+=`<div class="day"><span>${dlabel(last)}</span><span>${net<0?'−':''}${fmt(Math.abs(net))}</span></div>`}
-    const a=acct(t.account_id),c=ccol(t.category);
-    h+=`<div class="tx"><div class="ic" style="background:${c}22;color:${c}">${esc(t.category[0])}</div><div class="mid"><b>${esc(t.category)}</b><span>${esc(t.note?t.note+' · ':'')}${a?esc(a.name):''}</span></div>
-      <div class="amt ${t.type}">${t.type==='income'?'+':'−'}${fmt(t.amount)}</div><button class="del" data-id="${t.id}" aria-label="Delete">✕</button></div>`;
+    const a=acct(t.account_id),b2=acct(t.to_account_id),c=ccol(t.category),xr=t.type==='transfer';
+    const sign=xr?(filter==='all'?'':(ids.has(t.to_account_id)?'+':'−')):(t.type==='income'?'+':'−');
+    h+=`<div class="tx"><div class="ic ${xr?'x':''}" ${xr?'':`style="background:${c}22;color:${c}"`}>${xr?'⇄':esc(t.category[0])}</div><div class="mid"><b>${xr?'Transfer':esc(t.category)}</b><span>${esc(t.note?t.note+' · ':'')}${xr?esc((a?.name||'?')+' → '+(b2?.name||'?')):(a?esc(a.name):'')}</span></div>
+      <div class="amt ${t.type}">${sign}${fmt(t.amount)}</div><button class="del" data-id="${t.id}" aria-label="Delete">✕</button></div>`;
   }
   $('#list').innerHTML=h||'<div class="empty">No transactions this month.<br>Tap + to add one.</div>';
 }
@@ -318,24 +326,29 @@ $('#list').onclick=e=>{const d=e.target.closest('.del');if(!d||!confirm('Delete 
 
 /* ---- add sheet ---- */
 function fillCats(){$('#cat').innerHTML=CATS[ttype].map(c=>`<option>${c}</option>`).join('')}
+function fixTo(){const f=$('#acct').value;$('#toAcct').innerHTML=accts.filter(a=>a.id!==f).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}
+function setType(t){ttype=t;$$('#tSeg button').forEach(x=>x.classList.toggle('on',x.dataset.v===t));const x=t==='transfer';
+  $('#toWrap').hidden=!x;$('#catWrap').hidden=x;$('#acctLbl').textContent=x?'From account':'Account';if(x)fixTo();else fillCats()}
 function openSheet(){
   if(!accts.length||$('#offline').hidden===false){toast(accts.length?'You are offline — cannot add right now':'Create an account in Settings first');return}
   $('#acct').innerHTML=accts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
   if(filter!=='all')$('#acct').value=filter;
-  $('#date').value=today();$('#amount').value='';$('#note').value='';fillCats();
+  $('#date').value=today();$('#amount').value='';$('#note').value='';setType(ttype);
   $('#shade').hidden=$('#sheet').hidden=false;setTimeout(()=>$('#amount').focus(),50);
 }
 const closeSheet=()=>$('#shade').hidden=$('#sheet').hidden=true;
 $('#fab').onclick=$('#addBtn').onclick=openSheet;$('#shade').onclick=$('#cancel').onclick=closeSheet;
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
-$('#tSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;ttype=b.dataset.v;$$('#tSeg button').forEach(x=>x.classList.toggle('on',x===b));fillCats()};
+$('#tSeg').onclick=e=>{const b=e.target.closest('button');if(b)setType(b.dataset.v)};
+$('#acct').onchange=()=>{if(ttype==='transfer')fixTo()};
 $('#save').onclick=()=>{
   const amount=parseFloat($('#amount').value),date=$('#date').value;
   if(!(amount>0)){toast('Enter a valid amount');return}if(!date){toast('Choose a date');return}
+  const xf=ttype==='transfer';if(xf&&!$('#toAcct').value){toast('You need at least two accounts to make a transfer');return}
   run(async()=>{
-    const{data,error}=await sb.from('transactions').insert({type:ttype,amount,category:$('#cat').value,note:$('#note').value.trim()||null,account_id:$('#acct').value,tx_date:date}).select().single();
+    const{data,error}=await sb.from('transactions').insert({type:ttype,amount,category:xf?'Transfer':$('#cat').value,note:$('#note').value.trim()||null,account_id:$('#acct').value,to_account_id:xf?$('#toAcct').value:null,tx_date:date}).select().single();
     if(error)throw error;tx.push(data);tx.sort((a,b)=>b.tx_date.localeCompare(a.tx_date)||b.created_at.localeCompare(a.created_at));cache();
-    mon=new Date(pd(date).getFullYear(),pd(date).getMonth(),1);closeSheet();render();toast('Saved');
+    mon=new Date(pd(date).getFullYear(),pd(date).getMonth(),1);closeSheet();render();toast(xf?'Transfer saved':'Saved');
   },'Could not save — check your internet / Supabase setup');
 };
 
@@ -350,10 +363,10 @@ $('#accList').onclick=e=>{
   if(sv)run(async()=>{const v=parseFloat($(`[data-ob="${sv.dataset.sv}"]`).value);if(isNaN(v)){toast('Enter a valid amount');return}
     const{data,error}=await sb.from('accounts').update({opening_balance:v}).eq('id',sv.dataset.sv).select();if(error||!data.length)throw error||0;
     acct(sv.dataset.sv).opening_balance=v;cache();render();toast('Balance updated')},'Could not save');
-  if(rm){const a=acct(rm.dataset.rm),n=tx.filter(t=>t.account_id===a.id).length;
+  if(rm){const a=acct(rm.dataset.rm),n=tx.filter(t=>t.account_id===a.id||t.to_account_id===a.id).length;
     if(!confirm(`Delete "${a.name}" and its ${n} transaction(s)? This cannot be undone.`))return;
     run(async()=>{const{data,error}=await sb.from('accounts').delete().eq('id',a.id).select();if(error||!data.length)throw error||0;
-      accts=accts.filter(x=>x.id!==a.id);tx=tx.filter(t=>t.account_id!==a.id);cache();render();toast('Account deleted')},'Could not delete')}
+      accts=accts.filter(x=>x.id!==a.id);tx=tx.filter(t=>t.account_id!==a.id&&t.to_account_id!==a.id);cache();render();toast('Account deleted')},'Could not delete')}
 };
 $('#aAdd').onclick=()=>{
   const name=$('#aName').value.trim(),ob=parseFloat($('#aBal').value)||0;if(!name){toast('Enter an account name');return}
@@ -372,11 +385,11 @@ function range(){
 function sdata(){
   const[from,to]=range();if(!from||!to||from>to)return null;
   const id=$('#sAcc').value,list=id==='all'?accts:accts.filter(a=>a.id===id),ids=new Set(list.map(a=>a.id));
-  const rows=tx.filter(t=>ids.has(t.account_id)&&t.tx_date>=from&&t.tx_date<=to).sort((a,b)=>a.tx_date.localeCompare(b.tx_date)||a.created_at.localeCompare(b.created_at));
-  let inc=0,exp=0;const cats={};
-  rows.forEach(t=>{if(t.type==='income')inc+=+t.amount;else{exp+=+t.amount;cats[t.category]=(cats[t.category]||0)+ +t.amount}});
+  const rows=tx.filter(t=>(ids.has(t.account_id)||ids.has(t.to_account_id))&&t.tx_date>=from&&t.tx_date<=to).sort((a,b)=>a.tx_date.localeCompare(b.tx_date)||a.created_at.localeCompare(b.created_at));
+  let inc=0,exp=0,xfer=0;const cats={};
+  rows.forEach(t=>{if(t.type==='income')inc+=+t.amount;else if(t.type==='expense'){exp+=+t.amount;cats[t.category]=(cats[t.category]||0)+ +t.amount}else xfer+=eff(t,ids)});
   const opening=bal(list,from);
-  return{from,to,list,rows,inc,exp,opening,closing:opening+inc-exp,cats:Object.entries(cats).sort((a,b)=>b[1]-a[1]),name:id==='all'?'All accounts':list[0]?.name||'-'};
+  return{from,to,list,rows,inc,exp,xfer,opening,closing:opening+inc-exp+xfer,cats:Object.entries(cats).sort((a,b)=>b[1]-a[1]),name:id==='all'?'All accounts':list[0]?.name||'-'};
 }
 function renderStmt(){
   const cur=$('#sAcc').value;
@@ -390,6 +403,7 @@ function renderStmt(){
    <div class="srow" style="margin-top:10px"><span class="mut">Opening balance</span><b class="num">${fmt(d.opening)}</b></div>
    <div class="srow"><span class="mut">Income</span><b class="num" style="color:var(--inc)">+${fmt(d.inc)}</b></div>
    <div class="srow"><span class="mut">Expense</span><b class="num" style="color:var(--exp)">−${fmt(d.exp)}</b></div>
+   ${d.xfer?`<div class="srow"><span class="mut">Transfers (net)</span><b class="num" style="color:var(--xfer)">${d.xfer>0?'+':'−'}${fmt(Math.abs(d.xfer))}</b></div>`:''}
    <div class="srow" style="border-top:1px solid var(--line);margin-top:4px;padding-top:8px"><span class="mut">Closing balance</span><b class="num">${fmt(d.closing)}</b></div>
    <h2 style="margin-top:20px">Where the money went</h2>`+
    (top.map(([c,v])=>`<div class="srow"><span>${esc(c)}</span><span class="num">${fmt(v)} · ${Math.round(v/d.exp*100)}%</span></div><div class="bar"><i style="width:${v/mx*100}%;background:${ccol(c)}"></i></div>`).join('')||'<div class="mut sm">No expenses in this period</div>')+
@@ -403,7 +417,7 @@ $('#pdf').onclick=async()=>{
   const d=sdata();if(!d){toast('Choose From and To dates');return}
   if(!window.jspdf){toast('PDF library did not load — internet is required');return}
   const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),logo=await logoPng();
-  const INK=[28,36,32],HDR=[29,58,44],MUT=[107,113,104],GRN=[22,101,52],RED=[185,28,28],LT=[243,240,232];
+  const INK=[28,36,32],HDR=[29,58,44],MUT=[107,113,104],GRN=[22,101,52],RED=[185,28,28],BLU=[37,99,235],LT=[243,240,232];
   const PAL=[[31,111,74],[180,83,9],[29,78,216],[159,18,57],[15,118,110],[161,98,7],[109,40,217],[87,83,78]];
   const tk=n=>'Tk '+Number(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
   const T=(s,x,y,o)=>doc.text(String(s),x,y,o), font=(w,sz,c)=>{doc.setFont('helvetica',w);doc.setFontSize(sz);doc.setTextColor(...c)};
@@ -425,18 +439,20 @@ $('#pdf').onclick=async()=>{
   box.forEach(([l,v,c],i)=>{const x=14+i*(43+3.33);doc.setFillColor(...LT);doc.roundedRect(x,55,43,19,2,2,'F');
     font('normal',7.5,MUT);T(l,x+3,61);font('bold',9.5,c);T(tk(v),x+3,69)});
   y=84;
+  if(d.xfer){font('normal',7.5,MUT);T('Closing balance includes net transfers of '+(d.xfer>0?'+ ':'- ')+tk(Math.abs(d.xfer)),14,79);y=88}
 
   /* per-account table (when All accounts) */
   if(d.list.length>1){
     font('bold',11,INK);T('Accounts',14,y);y+=4;
     doc.setFillColor(...HDR);doc.rect(14,y,182,6.5,'F');font('bold',8,[255,255,255]);
-    T('Account',16,y+4.5);T('Opening',92,y+4.5,{align:'right'});T('Income',120,y+4.5,{align:'right'});T('Expense',150,y+4.5,{align:'right'});T('Closing',194,y+4.5,{align:'right'});y+=6.5;
-    d.list.forEach((a,i)=>{need(7);const r=d.rows.filter(t=>t.account_id===a.id);
-      const ai=r.filter(t=>t.type==='income').reduce((s,t)=>s+ +t.amount,0),ae=r.filter(t=>t.type==='expense').reduce((s,t)=>s+ +t.amount,0),op=bal([a],d.from);
+    T('Account',16,y+4.5);T('Opening',84,y+4.5,{align:'right'});T('Income',110,y+4.5,{align:'right'});T('Expense',136,y+4.5,{align:'right'});T('Transfers',164,y+4.5,{align:'right'});T('Closing',194,y+4.5,{align:'right'});y+=6.5;
+    d.list.forEach((a,i)=>{need(7);const r=d.rows.filter(t=>t.account_id===a.id||t.to_account_id===a.id),sid=new Set([a.id]);
+      const ai=r.filter(t=>t.type==='income').reduce((s,t)=>s+ +t.amount,0),ae=r.filter(t=>t.type==='expense').reduce((s,t)=>s+ +t.amount,0),xf=r.filter(t=>t.type==='transfer').reduce((s,t)=>s+eff(t,sid),0),op=bal([a],d.from);
       if(i%2){doc.setFillColor(...LT);doc.rect(14,y,182,6.5,'F')}
-      font('normal',8.5,INK);T(a.name+' ('+a.type+')',16,y+4.5);T(tk(op),92,y+4.5,{align:'right'});
-      font('normal',8.5,GRN);T(tk(ai),120,y+4.5,{align:'right'});font('normal',8.5,RED);T(tk(ae),150,y+4.5,{align:'right'});
-      font('bold',8.5,INK);T(tk(op+ai-ae),194,y+4.5,{align:'right'});y+=6.5});
+      font('normal',8.5,INK);T(a.name.slice(0,18)+' ('+a.type+')',16,y+4.5);T(tk(op),84,y+4.5,{align:'right'});
+      font('normal',8.5,GRN);T(tk(ai),110,y+4.5,{align:'right'});font('normal',8.5,RED);T(tk(ae),136,y+4.5,{align:'right'});
+      font('normal',8.5,BLU);T((xf>0?'+ ':xf<0?'- ':'')+tk(Math.abs(xf)),164,y+4.5,{align:'right'});
+      font('bold',8.5,INK);T(tk(op+ai-ae+xf),194,y+4.5,{align:'right'});y+=6.5});
     y+=8;
   }
 
@@ -455,7 +471,7 @@ $('#pdf').onclick=async()=>{
   if(daily){for(let i=0;i<days;i++){const k=ds(new Date(pd(d.from).getFullYear(),pd(d.from).getMonth(),pd(d.from).getDate()+i));bk[k]={l:String(pd(k).getDate()),i:0,e:0}}}
   else{for(let c=new Date(pd(d.from).getFullYear(),pd(d.from).getMonth(),1);c<=pd(d.to);c=new Date(c.getFullYear(),c.getMonth()+1,1)){
     bk[`${c.getFullYear()}-${pad(c.getMonth()+1)}`]={l:c.toLocaleDateString('en-GB',{month:'short'})+(days>366?" '"+String(c.getFullYear()).slice(2):''),i:0,e:0}}}
-  d.rows.forEach(t=>{const b=bk[daily?t.tx_date:t.tx_date.slice(0,7)];if(b)b[t.type==='income'?'i':'e']+=+t.amount});
+  d.rows.forEach(t=>{if(t.type==='transfer')return;const b=bk[daily?t.tx_date:t.tx_date.slice(0,7)];if(b)b[t.type==='income'?'i':'e']+=+t.amount});
   const ks=Object.keys(bk),mx=Math.max(1,...ks.map(k=>Math.max(bk[k].i,bk[k].e)));
   need(70);font('bold',11,INK);T('Income vs expense ('+(daily?'daily':'monthly')+')',14,y);
   doc.setFillColor(...GRN);doc.rect(150,y-3,3,3,'F');font('normal',8,MUT);T('Income',154.5,y-0.4);
@@ -471,15 +487,19 @@ $('#pdf').onclick=async()=>{
 
   /* transactions table */
   const head=()=>{doc.setFillColor(...HDR);doc.rect(14,y,182,6.5,'F');font('bold',8,[255,255,255]);
-    T('Date',16,y+4.5);T('Account',40,y+4.5);T('Category',68,y+4.5);T('Note',96,y+4.5);T('Amount',194,y+4.5,{align:'right'});y+=6.5};
+    T('Date',16,y+4.5);T('Account',40,y+4.5);T('Category',70,y+4.5);T('Note',98,y+4.5);T('Amount',194,y+4.5,{align:'right'});y+=6.5};
   need(30);font('bold',11,INK);T('Transactions ('+d.rows.length+')',14,y);y+=4;head();
   if(!d.rows.length){font('normal',9,MUT);T('No transactions in this period.',16,y+6)}
   d.rows.forEach((t,i)=>{
     if(y>280){doc.addPage();y=18;head()}
     if(i%2){doc.setFillColor(...LT);doc.rect(14,y,182,6.2,'F')}
-    font('normal',8,INK);T(fd(t.tx_date),16,y+4.3);T((acct(t.account_id)?.name||'-').slice(0,16),40,y+4.3);T(t.category,68,y+4.3);
-    T(doc.splitTextToSize(t.note||'',70)[0]||'',96,y+4.3);
-    font('bold',8,t.type==='income'?GRN:RED);T((t.type==='income'?'+ ':'- ')+tk(t.amount),194,y+4.3,{align:'right'});y+=6.2});
+    const xr=t.type==='transfer';
+    font('normal',8,INK);T(fd(t.tx_date),16,y+4.3);
+    T(xr?(acct(t.account_id)?.name||'?').slice(0,7)+' -> '+(acct(t.to_account_id)?.name||'?').slice(0,7):(acct(t.account_id)?.name||'-').slice(0,18),40,y+4.3);
+    T(xr?'Transfer':t.category,70,y+4.3);
+    T(doc.splitTextToSize(t.note||'',68)[0]||'',98,y+4.3);
+    const sg=xr?(d.list.length>1?'':(d.list[0]&&t.to_account_id===d.list[0].id?'+ ':'- ')):(t.type==='income'?'+ ':'- ');
+    font('bold',8,xr?BLU:t.type==='income'?GRN:RED);T(sg+tk(t.amount),194,y+4.3,{align:'right'});y+=6.2});
 
   /* footer on every page */
   const N=doc.getNumberOfPages();

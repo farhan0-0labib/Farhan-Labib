@@ -72,6 +72,8 @@ nav .brand,nav .sp,nav .lockb{display:none}
 .amt{font-family:var(--serif);font-weight:700;white-space:nowrap}.amt.income{color:var(--inc)}.amt.expense{color:var(--exp)}.amt.transfer{color:var(--xfer)}.ic.x{background:color-mix(in srgb,var(--xfer) 16%,transparent);color:var(--xfer)}
 .del{background:none;border:0;color:var(--mut);font-size:1rem;padding:6px;cursor:pointer;opacity:.7}.del:hover{color:var(--exp);opacity:1}
 .empty{text-align:center;color:var(--mut);padding:34px 0}
+#hint{background:#b4530922;border:1px solid #b4530966;color:#b45309;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:.82rem}
+[data-theme=dark] #hint,[data-theme=amoled] #hint{color:#fbbf24}
 #offline{background:#b4530922;border:1px solid #b4530966;color:#b45309;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:.82rem}
 [data-theme=dark] #offline,[data-theme=amoled] #offline{color:#fbbf24}
 
@@ -144,6 +146,7 @@ nav .brand,nav .sp,nav .lockb{display:none}
 
 <div class="wrap" id="app" hidden><div class="page">
   <div class="top"><span id="topLogo"></span><b>Money Manager</b></div>
+  <div id="hint" hidden></div>
   <div id="offline" hidden>Offline — showing last saved data. Adding and deleting are disabled.</div>
 
   <section id="v-home">
@@ -249,7 +252,7 @@ nav .brand,nav .sp,nav .lockb{display:none}
 <script>
 /* ============ SETTINGS ============ */
 const PASS='Qwerty', OWNER='Farhan Labib';
-const REQUIRE_LOGIN=true;   // true = sign in with Supabase email + password instead of the password above (see money-secure.sql)
+const REQUIRE_LOGIN=true;    // true = sign in with Supabase email + password instead of the password above (see money-secure.sql)
 const SUPABASE_URL='https://fhfqytpubeixinrygmyi.supabase.co';
 const SUPABASE_KEY='sb_publishable_01Bp2oqptmLLM8lXr_nQeQ_yzEmv2RQ';
 let CATS={expense:['Food','Transport','Shopping','Bills','Education','Health','Entertainment','Other'],income:['Salary','Pocket money','Gift','Freelance','Other']};
@@ -333,6 +336,7 @@ async function fetchTx(){
 async function loadData(){
   try{
     if(!sb)throw new Error('no supabase');
+    if(REQUIRE_LOGIN){const{data:{session}}=await sb.auth.getSession();if(!session){lockNow();$('#err').textContent='Session expired — please sign in again';return}}
     const a=await sb.from('accounts').select('*').order('created_at');if(a.error)throw a.error;
     accts=a.data;tx=await fetchTx();
     const r=await sb.from('recurring').select('*'),st=await sb.from('app_settings').select('*');   // optional tables (money-features.sql)
@@ -340,12 +344,14 @@ async function loadData(){
     cache();$('#offline').hidden=true;
   }catch(e){console.error(e);const c=load('money.cache',{});accts=c.accts||[];tx=c.tx||[];recs=c.recs||[];S=c.S||{};$('#offline').hidden=false}
   applySettings();
+  const hint=$('#hint');hint.hidden=!!accts.length||!$('#offline').hidden;
+  hint.textContent=REQUIRE_LOGIN?'No accounts found for this login. Check that money-secure.sql used the same email you signed in with.':'No accounts found. If you ran money-secure.sql, set REQUIRE_LOGIN to true in money.html and upload it. Otherwise add an account in Settings.';
   if(filter!=='all'&&!acct(filter))filter='all';
   render();runRecurring();
 }
 const cache=()=>store('money.cache',{accts,tx,recs,S});
 function applySettings(){const c=S.categories||{};CATS={expense:c.expense?.length?c.expense.slice():DEFCATS.expense.slice(),income:c.income?.length?c.income.slice():DEFCATS.income.slice()}}
-async function run(fn,errMsg){if(busy)return;busy=true;try{await fn()}catch(e){console.error(e);toast(errMsg)}finally{busy=false}}
+async function run(fn,errMsg){if(busy)return;busy=true;try{await fn()}catch(e){console.error(e);toast(errMsg+(e&&e.message?' ['+e.message+']':''))}finally{busy=false}}
 
 /* ============ RENDER ============ */
 function go(v){
@@ -418,7 +424,9 @@ function openSheet(t){
   $('#shade').hidden=$('#sheet').hidden=false;if(!t)setTimeout(()=>$('#amount').focus(),50);
 }
 const closeSheet=()=>$('#shade').hidden=$('#sheet').hidden=true;
-$('#fab').onclick=$('#addBtn').onclick=openSheet;$('#shade').onclick=$('#cancel').onclick=closeSheet;
+// no event argument: openSheet(t) means "edit t"
+$('#fab').onclick=$('#addBtn').onclick=()=>openSheet();
+$('#shade').onclick=$('#cancel').onclick=closeSheet;
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('#tSeg').onclick=e=>{const b=e.target.closest('button');if(b)setType(b.dataset.v)};
 $('#delTx').onclick=()=>{if(editing&&confirm('Delete this transaction?'))deleteTx(editing.id,closeSheet)};

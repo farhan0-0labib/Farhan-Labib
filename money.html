@@ -504,7 +504,7 @@ $('#pdf').onclick=async()=>{
   /* footer on every page */
   const N=doc.getNumberOfPages();
   for(let p=1;p<=N;p++){doc.setPage(p);doc.setDrawColor(220,216,202);doc.line(14,288,196,288);
-    font('normal',7.5,MUT);T(OWNER,14,293);T('Page '+p+' of '+N,196,293,{align:'right'})}
+    font('normal',7.5,MUT);T('Ⓒ${new Date().getFullYear()}${OWNER}',14,293);T('Page '+p+' of '+N,196,293,{align:'right'})}
   doc.save(`Statement_${d.name.replace(/\W+/g,'_')}_${d.from}_to_${d.to}.pdf`);
   toast('PDF downloaded');
 };

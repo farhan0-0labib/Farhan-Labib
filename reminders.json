@@ -46,21 +46,12 @@
       "time": "18:55"
     },
     {
-      "icon": "⏰️",
-      "repeat": "date",
-      "active": true,
-      "title": "Turn off all the alarm (Tomorrow)",
-      "message": "",
-      "date": "2026-12-14",
-      "time": "22:30"
-    },
-    {
       "icon": "⏰",
       "repeat": "date",
       "active": true,
       "title": "Finally! Turn off off all the alarm",
-      "date": "2026-12-15",
-      "time": "15:30"
+      "date": "2026-12-10",
+      "time": "17:30"
     }
   ]
 }

@@ -527,7 +527,7 @@ async function buildPDF(d){
   const now=new Date(),ref='ST-'+ds(now).replace(/-/g,'')+'-'+pad(now.getHours())+pad(now.getMinutes());
   const ids=new Set(d.list.map(a=>a.id)),span=fd(d.from)+'  to  '+fd(d.to);
   let y=0;
-  const newPage=()=>{doc.addPage();font('normal',7.5,MUT);T(OWNER+'   |   Account Statement   |   '+span,14,11);doc.setDrawColor(...LN);doc.setLineWidth(.2);doc.line(14,13,196,13);y=21};
+  const newPage=()=>{doc.addPage();font('normal',7.5,MUT);T(OWNER+'   |   Account Statement   |   farhanlabib.dpdns.org   |   '+span,14,11);doc.setDrawColor(...LN);doc.setLineWidth(.2);doc.line(14,13,196,13);y=21};
   const need=h=>{if(y+h>278)newPage()};
   const sec=t=>{need(18);doc.setFillColor(...BRASS);doc.rect(14,y-3.6,1.2,4.8,'F');font('bold',11,INK);T(t,17.5,y);y+=7};
 

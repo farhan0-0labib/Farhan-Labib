@@ -11,16 +11,16 @@
 .rm-back{color:var(--muted);text-decoration:none;font-size:.92rem}.rm-back:hover{color:var(--text)}
 .rm h2{font-size:1.45rem;margin:34px 0 14px}
 .rm-list{display:grid;gap:12px}
-.rm-card{display:flex;align-items:center;gap:16px;padding:16px 18px;border-radius:6px;border:1px solid var(--line);background:var(--sheet);transition:.25s}
+.rm-card{display:flex;align-items:center;gap:16px;padding:16px 18px;border-radius:14px;border:1px solid var(--line);background:var(--sheet);transition:.25s}
 
-.rm-ico{flex:none;width:50px;height:50px;border-radius:6px;display:grid;place-items:center;font-size:1.5rem;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 35%,transparent),#ec489930)}
+.rm-ico{flex:none;width:50px;height:50px;border-radius:12px;display:grid;place-items:center;font-size:1.5rem;background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid var(--line)}
 .rm-main{flex:1;min-width:0}.rm-main b{display:block;font-size:1.05rem}.rm-main p{margin:2px 0 0;color:var(--muted);font-size:.9rem;white-space:pre-line}
 .rm-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:.78rem;color:var(--muted)}
 .rm-meta i{font-style:normal;padding:3px 10px;border-radius:999px;border:1px solid var(--line)}
 .rm-left{flex:none;align-self:flex-start;font-size:.75rem;font-weight:800;padding:5px 11px;border-radius:999px;color:#fff;background:var(--accent);white-space:nowrap}
-.rm-left.soon{background:#e8590c}.rm-left.past{background:#374262;color:#c3cbe0}
+.rm-left.soon{background:var(--warn);color:#fff}.rm-left.past{background:var(--grid);color:var(--muted)}
 .rm-card.dim{opacity:.55}
-.rm-empty{padding:34px;border:1px dashed var(--line);border-radius:6px;text-align:center;color:var(--muted)}
+.rm-empty{padding:34px;border:1px dashed var(--line);border-radius:14px;text-align:center;color:var(--muted)}
 
 @media(max-width:520px){.rm-card{flex-wrap:wrap}.rm-left{order:3}}
 </style>
@@ -47,8 +47,8 @@
   function card(r, badge, extra = '') {
     const meta = [];
     if (r.repeat === 'weekly') (r.days || []).slice().sort((a, b) => DAYS.indexOf(a) - DAYS.indexOf(b)).forEach(d => meta.push(`<i>${esc(String(d).slice(0, 3))}</i>`));
-    else if (r.date) meta.push(`<i>📅 ${esc(toDate(r.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }))}</i>`);
-    if (hhmm(r.time)) meta.push(`<i>🕐 ${hhmm(r.time)}</i>`);
+    else if (r.date) meta.push(`<i>${esc(toDate(r.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }))}</i>`);
+    if (hhmm(r.time)) meta.push(`<i>${hhmm(r.time)}</i>`);
     if (r.active === false) meta.push('<i>⏸ Paused</i>');
     return `<article class="rm-card ${extra} ${r.active === false ? 'dim' : ''}"><div class="rm-ico">${esc(r.icon || '⏰')}</div>
       <div class="rm-main"><b>${esc(r.title)}</b>${r.message ? `<p>${esc(r.message)}</p>` : ''}<div class="rm-meta">${meta.join('')}</div></div>${badge}</article>`;
@@ -66,7 +66,7 @@
     }).join('')}</div>`;
     if (weekly.length) html += `<h2>Every week</h2><div class="rm-list">${weekly.map(r => card(r, '')).join('')}</div>`;
     if (past.length) html += `<h2>Passed</h2><div class="rm-list">${past.map(r => card(r, '<span class="rm-left past">Passed</span>', 'dim')).join('')}</div>`;
-    document.getElementById('rm-body').innerHTML = html || '<div class="rm-empty">🔔 No reminders yet.<br><small>Add some from Admin → Reminders.</small></div>';
+    document.getElementById('rm-body').innerHTML = html || '<div class="rm-empty">No reminders yet.<br><small>Add some from Admin → Reminders.</small></div>';
   }
   async function init() {
     try {

@@ -3,8 +3,8 @@
   "short_name": "Farhan",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#090d1b",
-  "theme_color": "#007bff",
+  "background_color": "#f3f0e8",
+  "theme_color": "#1d3a2c",
   "icons": [
     {
       "src": "icon-192.png",

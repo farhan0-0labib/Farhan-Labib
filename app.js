@@ -1,4 +1,10 @@
 let siteData;
+const THEMES=['light','dark','amoled'],THEME_LABEL={light:'Paper',dark:'Ink',amoled:'Black'};
+function setTheme(t){
+  document.documentElement.dataset.theme=t;try{localStorage.setItem('theme',t);}catch(e){}
+  let m=document.querySelector('meta[name=theme-color]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.appendChild(m);}
+  m.content=getComputedStyle(document.documentElement).getPropertyValue('--paper').trim();
+}
 const DEFAULTS={name:'Farhan Labib',tagline:'My personal corner of the internet',aboutTitle:'About Me',aboutText:'',email:'',location:'',socials:[],posts:[],photo:'',accent:'#8b5cf6',roles:[],stats:[],skills:[],projects:[],timeline:[],announcement:'',announcementLink:''};
 async function getData(){
   try{const r=await fetch('./site-data.json?updated='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return {...DEFAULTS,...await r.json()};}
@@ -34,7 +40,7 @@ function nav(){
   <header><nav><a class="brand" href="index.html">${esc((siteData.name||'Farhan').split(' ')[0])}<span>.</span></a>
   <button class="icon-btn menu-btn" aria-label="Menu" onclick="document.querySelector('.navlinks').classList.toggle('open')">☰</button>
   <div class="navlinks">${links.map(([l,u])=>`<a class="${cur===u?'active':''}" href="${u}">${l}</a>`).join('')}</div>
-  <button class="icon-btn" id="theme" aria-label="Toggle theme">◐</button><a class="admin-btn" href="admin/">⚙ Admin</a></nav></header>`;
+  <button class="icon-btn" id="theme" aria-label="Change theme">Theme</button><a class="admin-btn" href="admin/">Admin</a></nav></header>`;
 }
 const footer=()=>`<footer><div>© <a href="money.html" tabindex="-1" aria-hidden="true" style="color:inherit;text-decoration:none;cursor:default;-webkit-tap-highlight-color:transparent">${new Date().getFullYear()}</a> ${esc(siteData.name)} · Made with care</div><div class="foot-links">${(siteData.socials||[]).map(s=>`<a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer">${esc(s.name)}</a>`).join('')}<a href="admin/">Admin</a></div></footer><div id="progress"></div><button id="top" aria-label="Back to top">↑</button>`;
 const photo=()=>siteData.photo?`<img class="avatar" src="${esc(siteData.photo)}" alt="${esc(siteData.name)}">`:`<div class="avatar">${esc((siteData.name||'F').trim().charAt(0).toUpperCase())}</div>`;
@@ -69,9 +75,9 @@ async function attendanceWidget(){
       if(d.getDay()===5||d.getDay()===6||S.holidays[key(d)]!==undefined)continue;
       const k=key(d),m=S.marks[k];if(k===tk&&!m)continue;tot++;if(m==='p')att++;
     }
-    const pct=tot?att/tot*100:0,T=+S.target||75,col=pct>=T?'#22c55e':pct>=T-10?'#f59e0b':'#ef4444';
-    box.innerHTML=`<style>.att-widget{display:flex;align-items:center;gap:18px;padding:18px 22px;max-width:420px;border:1px solid var(--ink);border-top:5px solid var(--accent);border-radius:4px;background:var(--sheet);color:var(--ink);text-decoration:none}.att-widget:hover{border-color:var(--accent);color:var(--ink)}.att-widget b{display:block;font-size:2rem;line-height:1.1}.att-widget span{display:block;font-weight:600}.att-widget small{color:var(--muted)}</style>
-    <a class="att-widget" href="attendance-cloud.html"><svg viewBox="0 0 120 120" width="84" height="84"><circle cx="60" cy="60" r="52" fill="none" stroke="#b9c6d1" stroke-width="10"/><circle cx="60" cy="60" r="52" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="${326.7*(1-pct/100)}" transform="rotate(-90 60 60)"/></svg><div><b>${tot?pct.toFixed(1)+'%':'—'}</b><span>College attendance</span><small>${att} of ${tot} days · target ${T}%</small></div></a>`;
+    const pct=tot?att/tot*100:0,T=+S.target||75,col=pct>=T?'var(--ok)':pct>=T-10?'var(--warn)':'var(--bad)';
+    box.innerHTML=`<style>.att-widget{display:flex;align-items:center;gap:18px;padding:18px 22px;max-width:420px;border:1px solid var(--line);border-radius:14px;background:var(--sheet);color:var(--ink);text-decoration:none}.att-widget:hover{border-color:var(--accent);color:var(--ink)}.att-widget b{display:block;font:700 2rem/1.1 var(--head)}.att-widget span{display:block;font-weight:600}.att-widget small{color:var(--muted)}</style>
+    <a class="att-widget" href="attendance-cloud.html"><svg viewBox="0 0 120 120" width="84" height="84"><circle cx="60" cy="60" r="52" fill="none" style="stroke:var(--grid)" stroke-width="10"/><circle cx="60" cy="60" r="52" fill="none" style="stroke:${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="${326.7*(1-pct/100)}" transform="rotate(-90 60 60)"/></svg><div><b>${tot?pct.toFixed(1)+'%':'—'}</b><span>College attendance</span><small>${att} of ${tot} days · target ${T}%</small></div></a>`;
   }catch(e){box.remove();}
 }
 
@@ -82,7 +88,7 @@ function render(){
     ${(siteData.projects||[]).length?`<section><h2 class="section-title">Featured projects</h2><div class="grid">${siteData.projects.slice(0,2).map(projectCard).join('')}</div><p><a href="projects.html">All projects →</a></p></section>`:''}
     ${skillsBlock()}<section><h2 class="section-title">Latest from the blog</h2><div class="grid">${posts.slice(0,2).map(postCard).join('')||empty('New posts will appear here.')}</div></section>`;
   }else if(page==='about'){
-    c=`<section class="page-head"><div class="eyebrow">A little introduction</div><h1>${esc(siteData.aboutTitle||'About Me')}</h1></section><section class="panel about">${photo()}<div class="post-body">${markdown(siteData.aboutText)}</div><p class="muted">📍 ${esc(siteData.location||'')}</p></section>${timelineBlock()}${skillsBlock()}`;
+    c=`<section class="page-head"><div class="eyebrow">A little introduction</div><h1>${esc(siteData.aboutTitle||'About Me')}</h1></section><section class="panel about">${photo()}<div class="post-body">${markdown(siteData.aboutText)}</div><p class="muted">${esc(siteData.location||'')}</p></section>${timelineBlock()}${skillsBlock()}`;
   }else if(page==='projects'){
     c=`<section class="page-head"><div class="eyebrow">Things I build</div><h1>Projects</h1></section><div class="grid">${(siteData.projects||[]).map(projectCard).join('')||empty('Projects coming soon.')}</div>`;
   }else if(page==='social'){
@@ -92,7 +98,7 @@ function render(){
     c=`<section class="page-head"><div class="eyebrow">Notes, ideas & updates</div><h1>My blog</h1></section><input id="q" type="search" placeholder="Search posts…"><div class="chips" id="tags">${tags.map(t=>`<button class="chip" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div><div class="grid" id="plist"></div>`;
   }else if(page==='post'){
     const slug=new URLSearchParams(location.search).get('slug'),i=posts.findIndex(p=>p.slug===slug),p=posts[i];
-    c=p?`<section class="page-head"><div class="post-date">${esc((p.date||'').slice(0,10))} · ${readTime(p.body)} min read</div><h1>${esc(p.title)}</h1><div>${tagChips(p.tags)}</div></section>${p.cover?`<img class="cover big" src="${esc(p.cover)}" alt="">`:''}<article class="panel post-body">${markdown(p.body)}</article><p><button class="button secondary" id="share">🔗 Share</button></p><div class="pn">${posts[i+1]?`<a href="post.html?slug=${encodeURIComponent(posts[i+1].slug)}">← ${esc(posts[i+1].title)}</a>`:'<span></span>'}${posts[i-1]?`<a href="post.html?slug=${encodeURIComponent(posts[i-1].slug)}">${esc(posts[i-1].title)} →</a>`:''}</div><p><a href="blog.html">← Back to blog</a></p>`:`<h1>Post not found</h1><a href="blog.html">Back to blog</a>`;
+    c=p?`<section class="page-head"><div class="post-date">${esc((p.date||'').slice(0,10))} · ${readTime(p.body)} min read</div><h1>${esc(p.title)}</h1><div>${tagChips(p.tags)}</div></section>${p.cover?`<img class="cover big" src="${esc(p.cover)}" alt="">`:''}<article class="panel post-body">${markdown(p.body)}</article><p><button class="button secondary" id="share">Share</button></p><div class="pn">${posts[i+1]?`<a href="post.html?slug=${encodeURIComponent(posts[i+1].slug)}">← ${esc(posts[i+1].title)}</a>`:'<span></span>'}${posts[i-1]?`<a href="post.html?slug=${encodeURIComponent(posts[i-1].slug)}">${esc(posts[i-1].title)} →</a>`:''}</div><p><a href="blog.html">← Back to blog</a></p>`:`<h1>Post not found</h1><a href="blog.html">Back to blog</a>`;
   }else if(page==='contact'){
     c=`<section class="page-head"><div class="eyebrow">Get in touch</div><h1>Contact</h1><p class="lead">Have a question or want to say hello?</p></section><div class="panel"><p><strong>Email:</strong> <a href="mailto:${esc(siteData.email)}">${esc(siteData.email)}</a> <button class="button secondary" id="copy">Copy</button></p><p><strong>Location:</strong> ${esc(siteData.location||'')}</p><p>${(siteData.socials||[]).map(s=>`<a class="pill" href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer">${esc(s.name)}</a>`).join('')}</p></div>`;
   }
@@ -118,7 +124,8 @@ function typer(){
 }
 function wire(){
   reveal();typer();
-  const th=document.getElementById('theme');if(th)th.onclick=()=>{const t=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=t;try{localStorage.setItem('theme',t);}catch(e){}};
+  const th=document.getElementById('theme');
+  if(th){th.textContent=THEME_LABEL[document.documentElement.dataset.theme]||'Paper';th.onclick=()=>{const c=document.documentElement.dataset.theme,t=THEMES[(THEMES.indexOf(c)+1)%THEMES.length];setTheme(t);th.textContent=THEME_LABEL[t];};}
   const top=document.getElementById('top'),bar=document.getElementById('progress');
   top.onclick=()=>scrollTo({top:0,behavior:'smooth'});
   onscroll=()=>{const h=document.documentElement,p=h.scrollTop/((h.scrollHeight-h.clientHeight)||1);bar.style.width=(p*100)+'%';top.classList.toggle('show',h.scrollTop>400);};
@@ -126,8 +133,9 @@ function wire(){
   const cp=document.getElementById('copy');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(siteData.email);cp.textContent='Copied ✓';}catch(e){}};
 }
 (async()=>{
-  try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light';}catch(e){document.documentElement.dataset.theme='light';}
+  let savedTheme='light';try{savedTheme=localStorage.getItem('theme')||'light';}catch(e){}
+  setTheme(THEMES.includes(savedTheme)?savedTheme:'light');
   siteData=await getData();
-  if(siteData.accent&&siteData.accent.toLowerCase()!=='#8b5cf6')document.documentElement.style.setProperty('--accent',siteData.accent); // old purple default = not customised, keep the new design's pink
+  /* The accent colour is fixed by the design (forest green), so siteData.accent is no longer applied. */
   render();
 })();

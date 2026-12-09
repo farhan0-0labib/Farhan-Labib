@@ -195,7 +195,7 @@ function attendanceMessage(S, title) {
   else { const x = Math.ceil((T * tot - att) / (1 - T) - 1e-9); tip = `⚠️ Attend the next <b>${x}</b> day${x > 1 ? 's' : ''} in a row to reach ${S.target}%.`; }
 
   const todayMark = isOff(today) ? 'No class today' : S.marks[tk] === 'p' ? 'Present ✓' : S.marks[tk] === 'a' ? 'Absent' : 'Not marked yet';
-  return `• <b>${title}</b>\n\n🟢 Present: ${att}\n🔴 Absent: ${tot - att}\n📚 Total: ${tot}\n⚫️ Today: ${todayMark}\n\n📈 <b>Percentage: ${pct.toFixed(1)}%</b>\n${tip}`;
+  return `• <b>${title}</b>\n\n🟢 Present: ${att}\n🔴 Absent: ${tot - att}\n○ Total: ${tot}\n⚫️ Today: ${todayMark}\n\n📈 <b>Percentage: ${pct.toFixed(1)}%</b>\n${tip}`;
 }
 
 async function checkWeeklyAttendance() {

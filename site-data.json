@@ -1,17 +1,19 @@
 {
   "name": "Farhan Labib",
   "tagline": "A little space about me, my work, and my thoughts.",
-  "photo": "",
-  "aboutTitle": "About Me",
-  "aboutText": "## **Hello! I’m Farhan Labib. This is my personal website**.\n\nEducation:\n\nMy academic journey has been shaped by a strong foundation in Dinajpur, leading me to my current studies in Dhaka.\n\nI continued my higher secondary studies at Ideal Residential Model School, Chirirbandar, Dinajpur, and passed SSC as a proud member of the Class of 2026 (Batch 2K26)\n\nCurrently, I am pursuing my higher education (Intermediate) at Dhaka College, having started my academic session there on September 24, 2026.",
-  "email": "contact@farhanlabib.dpdns.org",
-  "location": "Bangladesh",
-  "accent": "#1e6b3b",
-  "announcement": "",
-  "announcementLink": "",
   "roles": [
     "Student at Dhaka College",
     "Lifelong learner"
+  ],
+  "photo": "",
+  "announcement": "",
+  "announcementLink": "",
+  "showTools": true,
+  "countdowns": [
+    {
+      "title": "Train!",
+      "date": "2026-12-11"
+    }
   ],
   "stats": [
     {
@@ -20,6 +22,32 @@
     }
   ],
   "skills": [],
+  "aboutTitle": "About Me",
+  "aboutText": "## **Hello! I’m Farhan Labib. This is my personal website**.\n\nEducation:\n\nMy academic journey has been shaped by a strong foundation in Dinajpur, leading me to my current studies in Dhaka.\n\nI continued my higher secondary studies at Ideal Residential Model School, Chirirbandar, Dinajpur, and passed SSC as a proud member of the Class of 2026 (Batch 2K26)\n\nCurrently, I am pursuing my higher education (Intermediate) at Dhaka College, having started my academic session there on September 24, 2026.",
+  "email": "contact@farhanlabib.dpdns.org",
+  "location": "Bangladesh",
+  "timeline": [
+    {
+      "year": "Nov 06, 2008",
+      "title": "Coming to Earth🌏",
+      "text": "Born in 06 November 2008"
+    },
+    {
+      "year": "2026",
+      "title": "SSC — Ideal Residential Model School",
+      "text": "Passed SSC as a member of the Class of 2026 (Batch 2K26), Chirirbandar, Dinajpur."
+    },
+    {
+      "year": "Sep 24, 2026",
+      "title": "Dhaka College",
+      "text": "Started higher secondary studies in Dhaka."
+    },
+    {
+      "year": "Oct 14, 2026",
+      "title": "Website launched",
+      "text": "farhanlabib.dpdns.org went live. With a free domain"
+    }
+  ],
   "projects": [
     {
       "title": "Personal Portfolio & Blog",
@@ -59,28 +87,6 @@
       ]
     }
   ],
-  "timeline": [
-    {
-      "year": "Nov 06, 2008",
-      "title": "Coming to Earth🌏",
-      "text": "Born in 06 November 2008"
-    },
-    {
-      "year": "2026",
-      "title": "SSC — Ideal Residential Model School",
-      "text": "Passed SSC as a member of the Class of 2026 (Batch 2K26), Chirirbandar, Dinajpur."
-    },
-    {
-      "year": "Sep 24, 2026",
-      "title": "Dhaka College",
-      "text": "Started higher secondary studies in Dhaka."
-    },
-    {
-      "year": "Oct 14, 2026",
-      "title": "Website launched",
-      "text": "farhanlabib.dpdns.org went live. With a free domain"
-    }
-  ],
   "socials": [
     {
       "name": "Facebook",
@@ -105,5 +111,6 @@
       "slug": "first-launching",
       "body": "**Hello and welcome!**\n\n![](/images/uploads/778.jpg)\n\nI am incredibly excited to announce that my personal website, *farhanlabib.dpdns.org*, is officially launched today **(14-10-2026)**. This has been an amazing learning journey, and I am thrilled to finally share it with all of you.\n\n\n\nPlease note that this website is currently a *work in progress*. I am continuously working on it, adding new features, improving the design, and making it better every day. You might see some changes happening around here, so please bear with me!\n\n\n\nIn the coming days, I will be sharing my educational journey, my projects, and my thoughts through this blog.\n\n\n\nThank you so much for visiting and being a part of this journey. Stay tuned for more updates!"
     }
-  ]
+  ],
+  "accent": "#1e6b3b"
 }

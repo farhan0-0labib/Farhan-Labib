@@ -62,3 +62,23 @@ footer{width:min(1040px,calc(100% - 40px));margin:0 auto;padding:22px 0 40px;bor
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 .card .button{margin-top:14px}.card p{margin:0 0 6px}
+
+/* ===== Handy tools (home page) ===== */
+.tools{padding:0;overflow:hidden}
+#toolTabs{display:flex;border-bottom:1px solid var(--line);background:var(--grid);overflow-x:auto}
+#toolTabs button{flex:1;white-space:nowrap;border:0;background:none;padding:14px 16px;font:600 .92rem var(--body);color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+#toolTabs button:hover{color:var(--ink)}#toolTabs button.on{color:var(--ink);background:var(--sheet);border-bottom-color:var(--accent)}
+.tool{display:none;padding:24px}.tool.on{display:block}
+.seg-s{display:inline-flex;gap:4px;background:var(--grid);border-radius:10px;padding:3px;margin-bottom:14px}
+.seg-s button{border:0;background:none;padding:6px 14px;border-radius:8px;cursor:pointer;color:var(--muted);font:600 .85rem var(--body)}.seg-s button.on{background:var(--sheet);color:var(--ink);box-shadow:0 1px 3px #0002}
+.ft-time{font:700 4.4rem/1 var(--head);letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:4px 0 14px}
+.meter{height:8px;border-radius:6px;background:var(--grid);overflow:hidden;margin-bottom:16px}.meter i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s linear}
+.tool-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+.tool label{display:block;font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.tool label input{margin-top:4px;width:100%;text-transform:none;letter-spacing:0}
+.tool label.inl{display:inline-flex;align-items:center;gap:8px;font-size:.85rem}.tool label.inl input,.tool label.inl select{width:auto;margin:0}.tool label.inl input{width:84px}
+.tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.result{background:var(--grid);border-radius:12px;padding:16px 18px;margin-top:12px}.result .big{display:block;font:700 2.4rem/1.1 var(--head)}.result p{margin:6px 0 0}
+.x{border:1px solid var(--line);border-radius:10px;background:none;color:var(--muted);cursor:pointer;font-size:1.1rem;line-height:1}.x:hover{color:var(--bad);border-color:var(--bad)}
+.cd-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.cd-item.past{opacity:.55}.cd-item b{display:block}
+.cd-when{display:flex;align-items:center;gap:10px;white-space:nowrap}.cd-when .x{width:30px;height:30px}
+@media(max-width:560px){.tool{padding:18px}.ft-time{font-size:3.4rem}}

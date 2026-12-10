@@ -15,73 +15,154 @@ locale: "en"
 show_preview_links: true
 
 collections:
+  # ------------------------------------------------------------------
+  # Website content: home, about, projects, blog, social, tools
+  # (everything lives in site-data.json, so field NAMES must not change)
+  # ------------------------------------------------------------------
   - name: "site_content"
-    label: "🌐 Website Content"
+    label: "Website"
+    description: "Everything shown on the public website. Open the file, change what you need, then press Publish."
     files:
       - name: "site"
-        label: "Site Settings & Pages"
+        label: "Site settings & pages"
         file: "site-data.json"
         fields:
-          - { label: "Website Name", name: "name", widget: "string" }
-          - { label: "Home Tagline", name: "tagline", widget: "string" }
-          - { label: "Profile Photo", name: "photo", widget: "image", required: false }
-          - { label: "About Page Title", name: "aboutTitle", widget: "string" }
-          - { label: "About Page Text", name: "aboutText", widget: "markdown" }
-          - { label: "Email Address", name: "email", widget: "string" }
+          # ---- Home page ----
+          - { label: "Website name", name: "name", widget: "string", hint: "Shown in the header, footer and the home page heading." }
+          - { label: "Home tagline", name: "tagline", widget: "string", hint: "One short sentence under your name." }
+          - { label: "Typing roles (home page)", name: "roles", widget: "list", required: false, collapsed: false, hint: "These words are typed one after another under your name.", summary: "{{fields.role}}", field: { label: "Role", name: "role", widget: "string" } }
+          - { label: "Profile photo", name: "photo", widget: "image", required: false, hint: "Portrait works best (4:5). Leave empty to show your initial instead." }
+          - { label: "Top banner text", name: "announcement", widget: "string", required: false, hint: "Leave empty to hide the banner. Good for exam dates or new launches." }
+          - { label: "Banner link", name: "announcementLink", widget: "string", required: false, pattern: ["^(https?://|/).+", "Start with https:// or /"] }
+          - { label: "Show 'Handy tools' on the home page", name: "showTools", widget: "boolean", default: true, hint: "Focus timer, attendance calculator and countdown." }
+          - label: "Countdowns (shown in Handy tools)"
+            name: "countdowns"
+            widget: "list"
+            required: false
+            collapsed: false
+            label_singular: "countdown"
+            summary: "{{fields.title}} · {{fields.date}}"
+            hint: "Exams or events everybody can see, e.g. 'Midterm exam'."
+            fields:
+              - { label: "Title", name: "title", widget: "string" }
+              - { label: "Date", name: "date", widget: "datetime", date_format: "YYYY-MM-DD", time_format: false, format: "YYYY-MM-DD" }
+          - label: "Extra stats"
+            name: "stats"
+            widget: "list"
+            required: false
+            collapsed: true
+            label_singular: "stat"
+            summary: "{{fields.value}} · {{fields.label}}"
+            hint: "Small numbers under the hero, e.g. 2K26 / SSC batch."
+            fields:
+              - { label: "Value", name: "value", widget: "string" }
+              - { label: "Label", name: "label", widget: "string" }
+          - label: "Skills"
+            name: "skills"
+            widget: "list"
+            required: false
+            collapsed: true
+            label_singular: "skill"
+            summary: "{{fields.name}} · {{fields.level}}%"
+            fields:
+              - { label: "Skill", name: "name", widget: "string" }
+              - { label: "Level (0-100)", name: "level", widget: "number", value_type: "int", min: 0, max: 100, default: 50 }
+
+          # ---- About page ----
+          - { label: "About page title", name: "aboutTitle", widget: "string", default: "About Me" }
+          - { label: "About page text", name: "aboutText", widget: "markdown", hint: "Supports headings, bold, lists and links." }
+          - { label: "Email address", name: "email", widget: "string", pattern: ["^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", "Enter a valid email"] }
           - { label: "Location", name: "location", widget: "string", required: false }
-          - { label: "Accent Color", name: "accent", widget: "color", required: false, default: "#8b5cf6" }
-          - { label: "Top Banner Text (leave empty to hide)", name: "announcement", widget: "string", required: false }
-          - { label: "Banner Link", name: "announcementLink", widget: "string", required: false }
-          - { label: "Typing Roles (home page)", name: "roles", widget: "list", required: false, summary: "{{fields.role}}", field: { label: "Role", name: "role", widget: "string" } }
-          - { label: "Extra Stats", name: "stats", widget: "list", required: false, summary: "{{fields.value}} {{fields.label}}", fields: [ { label: "Value", name: "value", widget: "string" }, { label: "Label", name: "label", widget: "string" } ] }
-          - { label: "Skills", name: "skills", widget: "list", required: false, summary: "{{fields.name}}", fields: [ { label: "Skill", name: "name", widget: "string" }, { label: "Level (0-100)", name: "level", widget: "number", value_type: "int", min: 0, max: 100 } ] }
-          - { label: "Projects", name: "projects", widget: "list", required: false, summary: "{{fields.title}}", fields: [ { label: "Title", name: "title", widget: "string" }, { label: "Description", name: "description", widget: "text" }, { label: "Link", name: "link", widget: "string", required: false }, { label: "Image", name: "image", widget: "image", required: false }, { label: "Tags", name: "tags", widget: "list", required: false } ] }
-          - { label: "Journey / Timeline", name: "timeline", widget: "list", required: false, summary: "{{fields.year}} {{fields.title}}", fields: [ { label: "Year / Date", name: "year", widget: "string" }, { label: "Title", name: "title", widget: "string" }, { label: "Details", name: "text", widget: "text", required: false } ] }
-          - label: "Social Media Links"
+          - label: "Journey / timeline"
+            name: "timeline"
+            widget: "list"
+            required: false
+            collapsed: true
+            label_singular: "milestone"
+            summary: "{{fields.year}} · {{fields.title}}"
+            fields:
+              - { label: "Year / date", name: "year", widget: "string" }
+              - { label: "Title", name: "title", widget: "string" }
+              - { label: "Details", name: "text", widget: "text", required: false }
+
+          # ---- Projects ----
+          - label: "Projects"
+            name: "projects"
+            widget: "list"
+            required: false
+            collapsed: true
+            label_singular: "project"
+            summary: "{{fields.title}}"
+            hint: "The first two are featured on the home page."
+            fields:
+              - { label: "Title", name: "title", widget: "string" }
+              - { label: "Description", name: "description", widget: "text" }
+              - { label: "Link", name: "link", widget: "string", required: false, pattern: ["^https?://.+", "Start with http:// or https://"] }
+              - { label: "Image", name: "image", widget: "image", required: false }
+              - { label: "Tags", name: "tags", widget: "list", required: false }
+
+          # ---- Social ----
+          - label: "Social media links"
             name: "socials"
             widget: "list"
+            required: false
+            collapsed: true
+            label_singular: "link"
             summary: "{{fields.name}}"
             fields:
-              - { label: "Platform Name", name: "name", widget: "string" }
-              - { label: "Profile URL", name: "url", widget: "string" }
-              - { label: "Short Description", name: "label", widget: "string", required: false }
-          - label: "Blog Posts"
+              - { label: "Platform name", name: "name", widget: "string" }
+              - { label: "Profile URL", name: "url", widget: "string", pattern: ["^(https?://|mailto:).+", "Start with https:// (or mailto:)"] }
+              - { label: "Short description", name: "label", widget: "string", required: false }
+
+          # ---- Blog ----
+          - label: "Blog posts"
             name: "posts"
             widget: "list"
-            summary: "{{fields.title}}"
+            required: false
+            collapsed: true
+            minimize_collapsed: true
+            label_singular: "post"
+            summary: "{{fields.title}} · {{fields.date}}"
+            hint: "Tick 'Draft' to save a post without showing it on the website."
             fields:
-              - { label: "Post Title", name: "title", widget: "string" }
-              - { label: "Publish Date", name: "date", widget: "datetime" }
-              - { label: "URL Slug (unique)", name: "slug", widget: "string" }
-              - { label: "Cover Image", name: "cover", widget: "image", required: false }
+              - { label: "Post title", name: "title", widget: "string" }
+              - { label: "Publish date", name: "date", widget: "datetime" }
+              - { label: "URL slug (unique)", name: "slug", widget: "string", pattern: ["^[a-z0-9]+(-[a-z0-9]+)*$", "Use lowercase letters, numbers and hyphens, e.g. my-first-post"], hint: "Becomes the link of the post. Never change it after publishing." }
+              - { label: "Draft (hide from website)", name: "draft", widget: "boolean", default: false, required: false }
+              - { label: "Cover image", name: "cover", widget: "image", required: false }
               - { label: "Tags", name: "tags", widget: "list", required: false }
-              - { label: "Post Body", name: "body", widget: "markdown" }
+              - { label: "Post body", name: "body", widget: "markdown" }
 
+  # ------------------------------------------------------------------
+  # Weekly routine (one file per day/slot, also used by Telegram reminders)
+  # ------------------------------------------------------------------
   - name: "routine"
-    label: "📅 Weekly Routine"
-    label_singular: "routine"
-    description: "Class / study routine. A Telegram reminder is sent at the Notification Time."
+    label: "Weekly routine"
+    label_singular: "routine slot"
+    description: "Class / study routine. A Telegram reminder is sent at the Notification time."
     folder: "_routine"
+    create: true
+    slug: "{{fields.day}}"
     summary: "{{day}} · {{event_time}} — {{subject}}"
     sortable_fields: ["day", "subject", "event_time"]
     view_groups:
       - { label: "By day", field: "day" }
-    create: true
-    slug: "{{fields.day}}" # দিনের নামেই ফাইল সেভ হবে
     fields:
-      - {label: "Day of the Week", name: "day", widget: "select", options: ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]}
-      - {label: "Subject", name: "subject", widget: "string"}
-      # এখানে datetime ব্যবহার করা হয়েছে যাতে অ্যাডমিন প্যানেলে ঘড়ি (Time Picker) আসে
-      - {label: "Event Time", name: "event_time", widget: "datetime", format: "HH:mm", time_format: "HH:mm", date_format: false, default: ""}
-      - {label: "Notification Time", name: "notify_time", widget: "datetime", format: "HH:mm", time_format: "HH:mm", date_format: false, default: ""}
-      - {label: "Details (Optional)", name: "body", widget: "markdown", required: false}
+      - { label: "Day of the week", name: "day", widget: "select", options: ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"] }
+      - { label: "Subject", name: "subject", widget: "string" }
+      - { label: "Class time", name: "event_time", widget: "datetime", format: "HH:mm", time_format: "HH:mm", date_format: false, default: "", hint: "24-hour clock, e.g. 17:00" }
+      - { label: "Notification time", name: "notify_time", widget: "datetime", format: "HH:mm", time_format: "HH:mm", date_format: false, default: "", hint: "When the Telegram reminder is sent, e.g. 16:00" }
+      - { label: "Details (optional)", name: "body", widget: "markdown", required: false, hint: "Shown on the routine page, e.g. 'Duration: 5:00pm to 6:30pm'." }
 
+  # ------------------------------------------------------------------
+  # Personal Telegram reminders
+  # ------------------------------------------------------------------
   - name: "reminders"
-    label: "🔔 Reminders"
+    label: "Reminders"
     description: "Your own Telegram reminders (separate from the routine). Pick a date, or repeat every week on chosen days."
     files:
       - name: "reminders"
-        label: "My Reminders"
+        label: "My reminders"
         file: "reminders.json"
         fields:
           - label: "Reminders"
@@ -89,10 +170,11 @@ collections:
             widget: "list"
             label_singular: "reminder"
             required: false
+            collapsed: true
             summary: "{{fields.icon}} {{fields.title}} · {{fields.time}}"
             fields:
               - { label: "Title", name: "title", widget: "string" }
-              - { label: "Icon (emoji, optional)", name: "icon", widget: "string", required: false, default: "⏰" }
+              - { label: "Icon (emoji, optional)", name: "icon", widget: "string", required: false, default: "⏰", hint: "Ideas: ⏰ 📚 💳 🎮 🎂 💊 🚌 📝" }
               - { label: "Message sent to Telegram (optional)", name: "message", widget: "text", required: false, hint: "Write anything you want to see in the Telegram message." }
               - label: "How often?"
                 name: "repeat"
@@ -103,5 +185,5 @@ collections:
                   - { label: "Every week — on chosen days", value: "weekly" }
               - { label: "Date (only for one-time)", name: "date", widget: "datetime", date_format: "YYYY-MM-DD", time_format: false, format: "YYYY-MM-DD", required: false }
               - { label: "Days (only for weekly)", name: "days", widget: "select", multiple: true, required: false, options: ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"] }
-              - { label: "Time", name: "time", widget: "datetime", date_format: false, time_format: "HH:mm", format: "HH:mm" }
+              - { label: "Time", name: "time", widget: "datetime", date_format: false, time_format: "HH:mm", format: "HH:mm", hint: "24-hour clock, e.g. 16:55" }
               - { label: "Active (turn off to pause)", name: "active", widget: "boolean", default: true }

@@ -16,6 +16,21 @@ show_preview_links: true
 
 collections:
   # ------------------------------------------------------------------
+  # Telegram master switches: routine and reminders are controlled separately
+  # ------------------------------------------------------------------
+  - name: "notifications"
+    label: "Telegram on/off"
+    description: "Turn Telegram messages ON or OFF. Routine and Reminders have separate switches. Press Publish after changing."
+    files:
+      - name: "switches"
+        label: "Notification switches"
+        file: "notifications.json"
+        fields:
+          - { label: "Routine notifications", name: "routineEnabled", widget: "boolean", default: true, hint: "OFF = no Telegram messages for any class/routine slot (the routine page on the website stays visible)." }
+          - { label: "Reminders notifications", name: "remindersEnabled", widget: "boolean", default: true, hint: "OFF = no Telegram messages for any personal reminder." }
+          - { label: "Weekly attendance report (Wednesday)", name: "attendanceReportEnabled", widget: "boolean", default: true, hint: "OFF = the Wednesday attendance message is not sent." }
+
+  # ------------------------------------------------------------------
   # Website content: home, about, projects, blog, social, tools
   # (everything lives in site-data.json, so field NAMES must not change)
   # ------------------------------------------------------------------
@@ -151,6 +166,7 @@ collections:
       - { label: "Day of the week", name: "day", widget: "select", options: ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"] }
       - { label: "Subject", name: "subject", widget: "string" }
       - { label: "Class time", name: "event_time", widget: "datetime", format: "HH:mm", time_format: "HH:mm", date_format: false, default: "", hint: "24-hour clock, e.g. 17:00" }
+      - { label: "Send Telegram notification for this slot", name: "notify", widget: "boolean", default: true, required: false, hint: "OFF = only this slot is silent. For ALL routine slots use Telegram on/off > Routine notifications." }
       - { label: "Notification time", name: "notify_time", widget: "datetime", format: "HH:mm", time_format: "HH:mm", date_format: false, default: "", hint: "When the Telegram reminder is sent, e.g. 16:00" }
       - { label: "Details (optional)", name: "body", widget: "markdown", required: false, hint: "Shown on the routine page, e.g. 'Duration: 5:00pm to 6:30pm'." }
 
@@ -159,7 +175,7 @@ collections:
   # ------------------------------------------------------------------
   - name: "reminders"
     label: "Reminders"
-    description: "Your own Telegram reminders (separate from the routine). Pick a date, or repeat every week on chosen days."
+    description: "Your own Telegram reminders (separate from the routine). To switch ALL reminders on/off use Telegram on/off > Reminders notifications."
     files:
       - name: "reminders"
         label: "My reminders"
@@ -186,4 +202,4 @@ collections:
               - { label: "Date (only for one-time)", name: "date", widget: "datetime", date_format: "YYYY-MM-DD", time_format: false, format: "YYYY-MM-DD", required: false }
               - { label: "Days (only for weekly)", name: "days", widget: "select", multiple: true, required: false, options: ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"] }
               - { label: "Time", name: "time", widget: "datetime", date_format: false, time_format: "HH:mm", format: "HH:mm", hint: "24-hour clock, e.g. 16:55" }
-              - { label: "Active (turn off to pause)", name: "active", widget: "boolean", default: true }
+              - { label: "Active (OFF = this reminder is paused)", name: "active", widget: "boolean", default: true }

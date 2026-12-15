@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /money.html
+Disallow: /attendance-cloud.html
+
+Sitemap: https://farhanlabib.dpdns.org/sitemap.xml

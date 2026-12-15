@@ -3,6 +3,10 @@ const path = require('path');
 
 const WINDOW_MINUTES = 60;          // how late (after notify_time) a run may still send (safe: duplicates are blocked below)
 const SENT_DIR = path.join(__dirname, '.sent');   // markers of already-sent reminders (kept between runs via Actions cache)
+// Master on/off switches (admin panel: Telegram on/off). Missing file or value = ON.
+let SWITCH = {};
+try { SWITCH = JSON.parse(fs.readFileSync(path.join(__dirname, 'notifications.json'), 'utf8')); } catch (e) {}
+const ON = key => SWITCH[key] !== false;
 const FORCE_TEST = process.env.FORCE_TEST === 'true';
 const FORCE_ATTENDANCE = process.env.FORCE_ATTENDANCE === 'true';   // manual test: send the attendance report right now
 const ATTENDANCE_AT = 15 * 60;                                    // Wednesday 15:00 Dhaka time (same safe window as routines)
@@ -69,6 +73,7 @@ async function checkRoutine() {
     if (!m.startsWith(dateStr)) fs.unlinkSync(path.join(SENT_DIR, m));
   }
 
+  if (!ON('routineEnabled')) { console.log('Routine notifications are OFF (notifications.json).'); return; }
   const routinePath = path.join(__dirname, '_routine');
   if (!fs.existsSync(routinePath)) { console.log('No _routine folder.'); return; }
 
@@ -85,6 +90,8 @@ async function checkRoutine() {
     const subject = get('subject'), rawEvent = get('event_time'), rawNotify = get('notify_time');
     if (!subject || !rawEvent || !rawNotify) { console.log('Missing subject/event_time/notify_time.'); continue; }
 
+    const notifyFlag = (get('notify') || '').trim().toLowerCase();
+    if (notifyFlag === 'false') { console.log('This slot has notifications OFF, skipping.'); continue; }
     const notifyMinutes = parseTimeToMinutes(rawNotify);
     const eventMinutes = parseTimeToMinutes(rawEvent);
     if (notifyMinutes === null) { console.log(`Could not parse notify_time: ${rawNotify}`); continue; }
@@ -126,6 +133,7 @@ await sendTelegramMessage(messageText);
 const h = t => String(t ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 async function checkReminders() {
   if (FORCE_TEST) return;
+  if (!ON('remindersEnabled')) { console.log('Reminders notifications are OFF (notifications.json).'); return; }
   let list = [];
   try { list = JSON.parse(fs.readFileSync(path.join(__dirname, 'reminders.json'), 'utf8')).items || []; }
   catch (e) { console.log('No reminders.json (or unreadable) — skipping reminders.'); return; }
@@ -200,6 +208,7 @@ function attendanceMessage(S, title) {
 
 async function checkWeeklyAttendance() {
   if (FORCE_TEST) return;
+  if (!FORCE_ATTENDANCE && !ON('attendanceReportEnabled')) { console.log('Weekly attendance report is OFF (notifications.json).'); return; }
   fs.mkdirSync(SENT_DIR, { recursive: true });
   const marker = path.join(SENT_DIR, `${dateStr}__attendance-weekly`);
   if (!FORCE_ATTENDANCE) {

@@ -1,5 +1,5 @@
 {
-  "routineEnabled": true,
+  "routineEnabled": false,
   "remindersEnabled": true,
   "attendanceReportEnabled": true
 }

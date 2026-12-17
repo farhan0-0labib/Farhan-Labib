@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Nexus · Farhan Labib</title><link rel="stylesheet" href="../styles.css">
+<style>.nx{max-width:900px;margin:auto;padding:20px}.g{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.c{background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-wrap:anywhere}.nx button,.nx input{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--sheet);color:var(--text)}.Online{color:var(--ok)}.Stale{color:var(--warn)}.Offline{color:var(--bad)}.Unknown{color:var(--muted)}[hidden]{display:none!important}</style></head>
+<body><main class="nx"><p><a href="../index.html">← Site</a></p><h1>Farhan Nexus</h1>
+<div id="login" class="c" hidden><p><input id="em" type="email" placeholder="Email"> <input id="pw" type="password" placeholder="Password"></p><button id="in">Log in</button> <button id="rs">Reset password</button></div>
+<div id="app" hidden><p><button id="out">Log out</button> <span id="msg"></span></p><div class="g" id="cards"></div>
+<h2>Internet (last 60 reports)</h2><div class="c" id="hist"></div><h2>Commands</h2><div class="c" id="cmds"></div><h2>Activity</h2><div class="c" id="log"></div></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light'}catch(e){}
+const db=supabase.createClient('https://fhfqytpubeixinrygmyi.supabase.co','sb_publishable_01Bp2oqptmLLM8lXr_nQeQ_yzEmv2RQ');
+const $=i=>document.getElementById(i),esc=v=>String(v??'–').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),time=t=>t?new Date(t).toLocaleString():'never';
+const state=t=>{if(!t)return'Unknown';const s=(Date.now()-new Date(t))/1000;return s<150?'Online':s<600?'Stale':'Offline'};
+const badge=s=>`<b class="${s}">● ${s}</b>`;
+async function load(){
+ if($('app').hidden)return;
+ const r=await Promise.all([db.from('nx_devices').select('id,name,last_seen,data').order('id'),db.from('nx_metrics').select('data,at').order('id',{ascending:false}).limit(60),db.from('nx_commands').select('*').order('id',{ascending:false}).limit(8),db.from('nx_log').select('*').order('id',{ascending:false}).limit(20)]);
+ const bad=r.find(x=>x.error);if(bad){$('msg').textContent='Load failed: '+bad.error.message;$('cards').innerHTML='';return}
+ const[d,m,c,l]=r.map(x=>x.data);$('msg').textContent=d.length?'':'No devices, or this account is not the owner.';
+ $('cards').innerHTML=d.map(x=>{const s=state(x.last_seen),v=x.data,live=s==='Online';
+  let h=`<div class="c"><h3>${esc(x.name)}</h3>${badge(s)}<p>Last seen: ${esc(time(x.last_seen))}<br>Firmware: ${esc(v.fw)} · RSSI: ${esc(v.rssi)} dBm · Uptime: ${esc(v.uptime)} s</p>`;
+  if(live&&'internet'in v){h+=`<p>Gateway: ${v.gateway?'up':'down'}<br>Internet: ${v.internet?'up':'down'} · DNS: ${v.dns?'ok':'fail'}<br>Latency: ${esc(v.latency)} ms · Loss: ${esc(v.loss)}%</p>`;
+   h+=(v.targets||[]).map(t=>`${esc(t.name)}: ${t.up?'reachable':'unreachable'}`).join('<br>')}
+  return h+`<p><button data-id="${esc(x.id)}">Restart</button></p></div>`}).join('');
+ $('hist').innerHTML=m.length?m.reverse().map(x=>`<span class="${x.data.internet?'Online':'Offline'}" title="${esc(time(x.at))} ${esc(x.data.latency)} ms">▮</span>`).join(''):'No data yet';
+ $('cmds').innerHTML=c.map(x=>`#${x.id} ${esc(x.device_id)} ${esc(x.type)}: ${esc(['pending','sent'].includes(x.status)&&new Date(x.expires_at)<new Date()?'expired':x.status)}`).join('<br>')||'None';
+ $('log').innerHTML=l.map(x=>`${esc(time(x.at))} — ${esc(x.msg)}`).join('<br>')||'None';
+}
+$('cards').onclick=async e=>{const id=e.target.dataset.id;if(!id||!confirm('Restart '+id+'?'))return;
+ const{error}=await db.from('nx_commands').insert({device_id:id,type:'restart'});if(error)return alert(error.message);
+ await db.from('nx_log').insert({msg:'Restart requested: '+id});load()};
+function show(s){$('login').hidden=!!s;$('app').hidden=!s;if(!s)$('cards').innerHTML=$('log').innerHTML='';load()}
+db.auth.onAuthStateChange((ev,s)=>setTimeout(async()=>{if(ev==='PASSWORD_RECOVERY'){const p=prompt('New password');if(p){const{error}=await db.auth.updateUser({password:p});alert(error?error.message:'Password changed')}}
+ if(ev!=='TOKEN_REFRESHED')show(s)}));
+$('in').onclick=async()=>{const{error}=await db.auth.signInWithPassword({email:$('em').value,password:$('pw').value});if(error)return alert(error.message);await db.from('nx_log').insert({msg:'Owner login'})};
+$('rs').onclick=async()=>{const{error}=await db.auth.resetPasswordForEmail($('em').value,{redirectTo:location.origin+location.pathname});alert(error?error.message:'Check your email')};
+$('out').onclick=()=>db.auth.signOut();setInterval(load,15000);
+</script></body></html>

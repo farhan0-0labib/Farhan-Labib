@@ -1,10 +1,27 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Nexus · Farhan Labib</title><link rel="stylesheet" href="../styles.css">
-<style>.nx{max-width:900px;margin:auto;padding:20px}.g{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.c{background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-wrap:anywhere}.nx button,.nx input{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--sheet);color:var(--text)}.Online{color:var(--ok)}.Stale{color:var(--warn)}.Offline{color:var(--bad)}.Unknown{color:var(--muted)}[hidden]{display:none!important}</style></head>
-<body><main class="nx"><p><a href="../index.html">← Site</a></p><h1>Farhan Nexus</h1>
-<div id="login" class="c" hidden><p><input id="em" type="email" placeholder="Email"> <input id="pw" type="password" placeholder="Password"></p><button id="in">Log in</button> <button id="rs">Reset password</button></div>
-<div id="app" hidden><p><button id="out">Log out</button> <span id="msg"></span></p><div class="g" id="cards"></div>
-<h2>Internet (last 60 reports)</h2><div class="c" id="hist"></div><h2>Commands</h2><div class="c" id="cmds"></div><h2>Activity</h2><div class="c" id="log"></div></div></main>
+<title>Nexus · Farhan Labib</title><link rel="icon" href="../favicon.svg"><link rel="stylesheet" href="../styles.css">
+<style>
+.wrap{padding-top:28px}.shell{display:grid;grid-template-columns:190px minmax(0,1fr);gap:28px}
+aside{display:flex;flex-direction:column;gap:4px;position:sticky;top:84px;align-self:start}
+aside a{padding:8px 14px;border-radius:10px;border:1px solid transparent;color:var(--muted);font-weight:500;text-decoration:none}
+aside a:hover{background:var(--grid);color:var(--ink)}aside a.on{background:var(--sheet);border-color:var(--line);border-left:4px solid var(--accent);color:var(--ink)}
+#view h2{font-size:1.5rem;padding-left:14px;border-left:4px solid var(--brass);margin-bottom:18px}#view h3{margin-top:26px}
+.g{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-bottom:14px}
+.c{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px;color:var(--muted);font-size:.92rem;overflow-wrap:anywhere}.g .c{margin:0}.c h3{color:var(--ink)}
+.big{display:block;font:700 1.6rem/1.3 var(--head);color:var(--ink);margin:6px 0 2px}
+.c.Stale{border-left:4px solid var(--warn);color:var(--warn)}.Online{color:var(--ok)}.Offline{color:var(--bad)}.Unknown{color:var(--muted)}
+b.Online,b.Offline,b.Unknown,b.Stale{display:inline-block;font:600 .85rem var(--body);border:1px solid var(--line);border-radius:999px;padding:2px 12px;background:var(--paper)}
+main button,main input{font:600 .9rem var(--body);padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--sheet);color:var(--ink)}main button{cursor:pointer}main button:hover{background:var(--grid)}
+#in{background:var(--accent);border-color:var(--accent);color:#fff}
+#login{max-width:400px;margin:20px auto;padding:28px}#login input{display:block;width:100%;margin-bottom:12px;font-weight:400}#login button{margin-right:8px}
+.scroll{overflow-x:auto;padding:6px 14px}table{width:100%;border-collapse:collapse}td,th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}th{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase}tr:last-child td{border:0}td{color:var(--ink)}
+svg{display:block;width:100%;height:140px;margin-top:10px;border-bottom:1px solid var(--line)}[hidden]{display:none!important}
+@media(max-width:760px){.shell{display:block}aside{flex-direction:row;overflow-x:auto;position:static;margin-bottom:18px}aside a{white-space:nowrap}aside a.on{border-left-width:1px;border-color:var(--accent)}.g{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}
+</style></head>
+<body><header><nav><a class="brand" href="../index.html">Farhan<span>.</span></a><button class="icon-btn" id="theme">Theme</button><button class="icon-btn" id="out" hidden>Log out</button></nav></header>
+<main class="wrap"><div class="page-head"><div class="eyebrow">Private control center</div><h1>Nexus</h1><div class="muted">Internet, CCTV and network in one place.</div></div>
+<div id="login" class="c" hidden><h3>Owner login</h3><input id="em" type="email" placeholder="Email" autocomplete="username"><input id="pw" type="password" placeholder="Password" autocomplete="current-password"><button id="in">Log in</button><button id="rs">Reset password</button></div>
+<div id="app" hidden><p id="msg" class="Offline"></p><div class="shell"><aside id="side"></aside><section id="view"></section></div></div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light'}catch(e){}
@@ -12,24 +29,45 @@ const db=supabase.createClient('https://fhfqytpubeixinrygmyi.supabase.co','sb_pu
 const $=i=>document.getElementById(i),esc=v=>String(v??'–').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),time=t=>t?new Date(t).toLocaleString():'never';
 const state=t=>{if(!t)return'Unknown';const s=(Date.now()-new Date(t))/1000;return s<150?'Online':s<600?'Stale':'Offline'};
 const badge=s=>`<b class="${s}">● ${s}</b>`;
+const PAGES=['overview','internet','cctv','network','devices','logs'];let D=[],M=[],C=[],L=[],N=[];
+const card=(t,v,sub='')=>`<div class="c">${t}<span class="big">${v}</span>${sub}</div>`;
+const table=(h,rows)=>`<div class="c scroll"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')||'<tr><td>No data yet</td></tr>'}</table></div>`;
+const logs=f=>table(['Time','Event'],L.filter(f).map(x=>[esc(time(x.at)),esc(x.msg)]));
+const up=a=>a.length?(100*a.filter(Boolean).length/a.length).toFixed(1)+'%':'–';
+function render(){
+ const p=PAGES.includes(location.hash.slice(1))?location.hash.slice(1):'overview';
+ $('side').innerHTML=PAGES.map(x=>`<a href="#${x}" class="${x===p?'on':''}">${x==='cctv'?'CCTV':x[0].toUpperCase()+x.slice(1)}</a>`).join('');
+ const s=D.find(x=>x.id==='sentinel'),st=state(s?.last_seen),live=st==='Online',v=s?.data||{},tg=v.targets||[];
+ const flag=ok=>badge(!live?(s?.last_seen?'Stale':'Unknown'):ok===undefined?'Unknown':ok?'Online':'Offline');
+ const cam=tg.filter(t=>/^(nvr|cam(?!era router))/i.test(t.name));
+ let h=`<h2>${p==='cctv'?'CCTV':p[0].toUpperCase()+p.slice(1)}</h2>`;
+ if(!live)h+=`<div class="c Stale">No live data from Network Sentinel. Last report: ${esc(time(s?.last_seen))}</div>`;
+ if(p==='overview'){const good=live&&v.internet&&tg.every(t=>t.up)&&D.every(x=>state(x.last_seen)==='Online');
+  h+=`<div class="g">${card('System health',live?(good?'<span class="Online">Healthy</span>':'<span class="Stale">Attention</span>'):'<span class="Unknown">Unknown</span>')}${card('Internet',flag(v.internet))}${card('Main router',flag(v.gateway))}${tg.map(t=>card(esc(t.name),flag(t.up))).join('')}${D.map(x=>card(esc(x.name),badge(state(x.last_seen)),esc(time(x.last_seen)))).join('')}</div><h3>Recent events</h3>`+logs((x,i)=>i<8)}
+ if(p==='internet'){const l=M.slice(0,120).reverse(),max=Math.max(50,...l.map(x=>x.data.latency||0));
+  h+=`<div class="g">${card('Internet',flag(v.internet))}${card('DNS',flag(v.dns))}${card('Latency',live?esc(v.latency)+' ms':'–')}${card('Packet loss',live?esc(v.loss)+'%':'–')}${card('Uptime',up(M.map(x=>x.data.internet)),'of last '+M.length+' reports')}</div>
+  <div class="c">Latency, last ${l.length} reports (peak ${max} ms)<svg viewBox="0 0 600 120" preserveAspectRatio="none">${l.map((x,i)=>{const y=x.data.internet?Math.max(3,(x.data.latency||0)/max*115):120;return`<rect x="${i*5}" y="${120-y}" width="4" height="${y}" fill="var(${x.data.internet?'--accent':'--bad'})"><title>${esc(time(x.at))} ${esc(x.data.latency)} ms</title></rect>`}).join('')}</svg></div><h3>Outage history</h3>`+logs(x=>/^Internet|reconnected/.test(x.msg))}
+ if(p==='cctv')h+=`<div class="g">${cam.map(t=>card(esc(t.name),flag(t.up),'availability '+up(M.flatMap(m=>(m.data.targets||[]).filter(y=>y.name===t.name).map(y=>y.up))))).join('')||'<div class="c">Add NVR and camera IPs to TARGETS in config.h</div>'}</div><div class="c">Recording and storage status: not available yet (NVR model and API not verified).</div>`;
+ if(p==='network')h+=table(['Name','IP','MAC','Status','Last seen',''],N.map(n=>[esc(n.label||'Unnamed'),esc(n.ip),esc(n.mac),badge(!live?'Stale':(Date.now()-new Date(n.last_seen))<900000?'Online':'Offline'),esc(time(n.last_seen)),`<button data-mac="${esc(n.mac)}">Rename</button>`]));
+ if(p==='devices')h+=`<div class="g">${D.map(x=>{const d=x.data;return`<div class="c"><h3>${esc(x.name)}</h3>${badge(state(x.last_seen))}<p>Firmware ${esc(d.fw)}<br>RSSI ${esc(d.rssi)} dBm<br>Uptime ${esc(d.uptime)} s<br>Last heartbeat ${esc(time(x.last_seen))}</p><button data-id="${esc(x.id)}">Restart</button></div>`}).join('')}</div><h3>Commands</h3>`+table(['ID','Device','Type','Status'],C.map(x=>[x.id,esc(x.device_id),esc(x.type),esc(['pending','sent'].includes(x.status)&&new Date(x.expires_at)<new Date()?'expired':x.status)]));
+ if(p==='logs')h+=logs(()=>true);
+ $('view').innerHTML=h;
+}
 async function load(){
  if($('app').hidden)return;
- const r=await Promise.all([db.from('nx_devices').select('id,name,last_seen,data').order('id'),db.from('nx_metrics').select('data,at').order('id',{ascending:false}).limit(60),db.from('nx_commands').select('*').order('id',{ascending:false}).limit(8),db.from('nx_log').select('*').order('id',{ascending:false}).limit(20)]);
- const bad=r.find(x=>x.error);if(bad){$('msg').textContent='Load failed: '+bad.error.message;$('cards').innerHTML='';return}
- const[d,m,c,l]=r.map(x=>x.data);$('msg').textContent=d.length?'':'No devices, or this account is not the owner.';
- $('cards').innerHTML=d.map(x=>{const s=state(x.last_seen),v=x.data,live=s==='Online';
-  let h=`<div class="c"><h3>${esc(x.name)}</h3>${badge(s)}<p>Last seen: ${esc(time(x.last_seen))}<br>Firmware: ${esc(v.fw)} · RSSI: ${esc(v.rssi)} dBm · Uptime: ${esc(v.uptime)} s</p>`;
-  if(live&&'internet'in v){h+=`<p>Gateway: ${v.gateway?'up':'down'}<br>Internet: ${v.internet?'up':'down'} · DNS: ${v.dns?'ok':'fail'}<br>Latency: ${esc(v.latency)} ms · Loss: ${esc(v.loss)}%</p>`;
-   h+=(v.targets||[]).map(t=>`${esc(t.name)}: ${t.up?'reachable':'unreachable'}`).join('<br>')}
-  return h+`<p><button data-id="${esc(x.id)}">Restart</button></p></div>`}).join('');
- $('hist').innerHTML=m.length?m.reverse().map(x=>`<span class="${x.data.internet?'Online':'Offline'}" title="${esc(time(x.at))} ${esc(x.data.latency)} ms">▮</span>`).join(''):'No data yet';
- $('cmds').innerHTML=c.map(x=>`#${x.id} ${esc(x.device_id)} ${esc(x.type)}: ${esc(['pending','sent'].includes(x.status)&&new Date(x.expires_at)<new Date()?'expired':x.status)}`).join('<br>')||'None';
- $('log').innerHTML=l.map(x=>`${esc(time(x.at))} — ${esc(x.msg)}`).join('<br>')||'None';
+ const q=(t,o,n)=>db.from(t).select(t==='nx_devices'?'id,name,last_seen,data':'*').order(o,{ascending:false}).limit(n);
+ const r=await Promise.all([q('nx_devices','id',10),q('nx_metrics','id',1000),q('nx_commands','id',10),q('nx_log','id',100),q('nx_net','last_seen',200)]);
+ const bad=r.find(x=>x.error);$('msg').textContent=bad?'Load failed: '+bad.error.message:'';
+ if(bad){D=M=C=L=N=[]}else[D,M,C,L,N]=r.map(x=>x.data);render();
 }
-$('cards').onclick=async e=>{const id=e.target.dataset.id;if(!id||!confirm('Restart '+id+'?'))return;
- const{error}=await db.from('nx_commands').insert({device_id:id,type:'restart'});if(error)return alert(error.message);
- await db.from('nx_log').insert({msg:'Restart requested: '+id});load()};
-function show(s){$('login').hidden=!!s;$('app').hidden=!s;if(!s)$('cards').innerHTML=$('log').innerHTML='';load()}
+onhashchange=render;
+$('theme').onclick=()=>{const t=['light','dark','amoled'],d=document.documentElement.dataset,n=t[(t.indexOf(d.theme)+1)%3];d.theme=n;try{localStorage.setItem('theme',n)}catch(e){}};
+$('pw').onkeydown=e=>{if(e.key==='Enter')$('in').click()};
+$('view').onclick=async e=>{const{id,mac}=e.target.dataset;let r;
+ if(mac){const label=prompt('Device name');if(label===null)return;r=await db.from('nx_net').update({label}).eq('mac',mac)}
+ else if(id&&confirm('Restart '+id+'?')){r=await db.from('nx_commands').insert({device_id:id,type:'restart'});if(!r.error)await db.from('nx_log').insert({msg:'Restart requested: '+id})}else return;
+ if(r.error)alert(r.error.message);load()};
+function show(s){$('login').hidden=!!s;$('out').hidden=!s;$('app').hidden=!s;if(!s){D=M=C=L=N=[];$('view').innerHTML=''};load()}
 db.auth.onAuthStateChange((ev,s)=>setTimeout(async()=>{if(ev==='PASSWORD_RECOVERY'){const p=prompt('New password');if(p){const{error}=await db.auth.updateUser({password:p});alert(error?error.message:'Password changed')}}
  if(ev!=='TOKEN_REFRESHED')show(s)}));
 $('in').onclick=async()=>{const{error}=await db.auth.signInWithPassword({email:$('em').value,password:$('pw').value});if(error)return alert(error.message);await db.from('nx_log').insert({msg:'Owner login'})};

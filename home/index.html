@@ -19,13 +19,14 @@ main{max-width:460px;margin:auto;padding:22px 18px}h1{font-size:1.5rem;font-weig
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(10,16,28,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 nav button{flex:1;max-width:200px;padding:11px;border:0;border-radius:16px;background:transparent;color:#fff;font:600 1rem inherit;opacity:.65}nav button.on{background:rgba(255,255,255,.2);opacity:1}
 #toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#fff;color:#111;padding:10px 20px;border-radius:999px;font-weight:600;max-width:90%}[hidden]{display:none!important}a{color:#fff}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.nx{text-align:right;line-height:1.1;padding-top:4px}.nx span{display:block;font-weight:700;font-size:1.05rem;letter-spacing:.3em;margin-right:-.3em;background:linear-gradient(90deg,#9fd0ff,#ffe08a);-webkit-background-clip:text;background-clip:text;color:transparent}.nx small{font-size:.78rem;font-style:italic;opacity:.85}
 </style></head><body><div class="bg"></div>
-<main><header><div class="sub" id="greet"></div><h1>আমাদের বাড়ি</h1></header>
+<main><header class="top"><div><div class="sub" id="greet"></div><h1>আমাদের বাড়ি</h1></div><div class="nx"><span>NEXUS</span><small>by Farhan Labib</small></div></header>
 <section id="home"><div class="glass" style="margin-top:16px;padding-bottom:10px"><button id="bulb" aria-label="লাইট"><svg viewBox="0 0 64 64"><path class="glass-fill" d="M32 4C20 4 12 13 12 24c0 7 3 11 7 15 2 2 3 4 3 7v2h20v-2c0-3 1-5 3-7 4-4 7-8 7-15C52 13 44 4 32 4z"/><rect class="base" x="22" y="50" width="20" height="5" rx="2"/><rect class="base" x="25" y="57" width="14" height="4" rx="2"/></svg></button>
 <div id="lbl">…</div><div id="hint"></div><button class="sw" id="sw" role="switch" aria-label="লাইট চালু বন্ধ"><span id="swt">বন্ধ</span></button></div>
 <div class="grid" id="cards"></div></section>
 <section id="status" hidden></section><p style="text-align:center;margin-top:22px"><button id="inst" hidden style="padding:10px 20px;border:0;border-radius:999px;font:600 1rem inherit;background:#fff;color:#111">📲 অ্যাপ হিসেবে রাখুন</button></p>
-<p class="sub" style="text-align:center;margin-top:26px"><a href="../Nexus/">Nexus Dashboard</a></p></main>
+<p class="sub" style="text-align:center;margin-top:26px"><a href="../nexus/">মালিকের ড্যাশবোর্ড</a></p></main>
 <nav><button id="t1" class="on">🏠 বাড়ি</button><button id="t2">📶 অবস্থা</button></nav><div id="toast" hidden></div>
 <script>
 const B='https://fhfqytpubeixinrygmyi.supabase.co/rest/v1/rpc/',K='sb_publishable_01Bp2oqptmLLM8lXr_nQeQ_yzEmv2RQ',$=i=>document.getElementById(i);

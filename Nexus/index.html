@@ -93,6 +93,7 @@ function line(title,f,unit){const l=M.slice(0,range).reverse().map(x=>({t:x.at,v
  return `<div class="c">${title}: ${lo}–${hi} ${unit} (now ${vs.at(-1)} ${unit})<svg viewBox="0 0 600 120" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>${esc(time(l[0].t))} → ${esc(time(l.at(-1).t))}</div>`}
 let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,4000)};
 function render(){
+ const ae=document.activeElement;if(ae&&(ae.id==='mem'||ae.id==='mnm'))return;
  const PG=ME&&ME.role==='owner'?PAGES.concat('members'):PAGES,p=PG.includes(location.hash.slice(1))?location.hash.slice(1):'overview';
  const title=x=>x==='cctv'?'CCTV':x[0].toUpperCase()+x.slice(1);
  $('side').innerHTML=PG.map(x=>`<a href="#${x}" class="${x===p?'on':''}">${title(x)}</a>`).join('');

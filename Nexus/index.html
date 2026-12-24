@@ -141,18 +141,18 @@ $('view').onclick=async e=>{const t=e.target.closest('[data-send],[data-copy],[d
  for(let i=0;i<15;i++){await new Promise(z=>setTimeout(z,1500));const d=(await db.rpc('nx_mail_status',{p_id:r0.data})).data||{};if(d.code){st.textContent=d.code<300?'Sent':'Failed ('+d.code+'): '+(d.body||'');if(d.code<300)toast('Email sent');return}if(d.err){st.textContent='Failed: '+d.err;return}}
  st.textContent='No answer yet. Check the Brevo logs.';return}
  if(t.dataset.copy){navigator.clipboard.writeText(location.origin+'/home/#k='+FAM).then(()=>toast('Link copied'));return}
- if(t.dataset.add){const em=($('mem').value||'').trim().toLowerCase(),nm=($('mnm').value||'').trim().slice(0,30);if(!em||!nm)return alert('Email and name needed');const{error}=await db.from('nx_members').insert({email:em,name:nm,role:'member'});if(error)return alert(error.message);toast('Member added');return loadMe(await sess())}
+ if(t.dataset.add){const em=($('mem').value||'').trim().toLowerCase(),nm=($('mnm').value||'').trim().slice(0,30);if(!em||!nm)return alert('Email and name needed');const{error}=await db.from('nx_members').insert({email:em,name:nm,role:'member'});if(error)return alert(error.message);await db.from('nx_log').insert({msg:ME.name+' added member '+nm+' ('+em+')'});toast('Member added');return loadMe(await sess())}
  if(t.dataset.rm){if(!confirm('Remove '+t.dataset.rm+'?'))return;const{error}=await db.from('nx_members').delete().eq('email',t.dataset.rm);if(error)return alert(error.message);return loadMe(await sess())}
  if(t.dataset.refresh)return load();if(t.dataset.csv)return csv();
  if(t.dataset.node){node=t.dataset.node;return render()}
  if(t.dataset.range){range=+t.dataset.range;return render()}
  if(mac){const label=prompt('Device name');if(label===null)return;r=await db.from('nx_net').update({label}).eq('mac',mac)}
- else if(id&&((t.dataset.cmd&&!/^relay/.test(t.dataset.cmd))||confirm('Send '+(t.dataset.cmd||'restart')+' to '+id+'?'))){const type=t.dataset.cmd||'restart';r=await db.from('nx_commands').insert({device_id:id,type});if(!r.error){toast('Sent: '+type+' → '+id);await db.from('nx_log').insert({msg:type+' requested: '+id})}}else return;
+ else if(id&&((t.dataset.cmd&&!/^relay/.test(t.dataset.cmd))||confirm('Send '+(t.dataset.cmd||'restart')+' to '+id+'?'))){const type=t.dataset.cmd||'restart';r=await db.from('nx_commands').insert({device_id:id,type});if(!r.error){toast('Sent: '+type+' → '+id);await db.from('nx_log').insert({msg:(ME?ME.name:'?')+': '+type+' requested for '+id})}}else return;
  if(r.error)alert(r.error.message);load()};
 function show(s){$('login').hidden=!!s;$('out').hidden=!s;$('app').hidden=!s;if(!s){D=M=C=L=N=[];$('view').innerHTML=''};load()}
 db.auth.onAuthStateChange((ev,s)=>setTimeout(async()=>{if(ev==='PASSWORD_RECOVERY'||(INV&&ev==='SIGNED_IN')){if(ME)openAcct(true);else pw=true}
  if(ev!=='TOKEN_REFRESHED')show(s)}));
-$('in').onclick=async()=>{const{error}=await db.auth.signInWithPassword({email:$('em').value,password:$('pw').value});if(error)return alert(error.message);await db.from('nx_log').insert({msg:'Owner login'})};
+$('in').onclick=async()=>{const{error}=await db.auth.signInWithPassword({email:$('em').value,password:$('pw').value});if(error)return alert(error.message);const em=$('em').value.trim().toLowerCase(),m=((await db.from('nx_members').select('name,role').eq('email',em)).data||[])[0];await db.from('nx_log').insert({msg:m?m.name+' ('+m.role+') logged in':em+' logged in (no Nexus access)'})};
 $('rs').onclick=async()=>{const{error}=await db.auth.resetPasswordForEmail($('em').value,{redirectTo:location.origin+location.pathname});alert(error?error.message:'Check your email')};
 $('out').onclick=()=>db.auth.signOut();setInterval(load,30000);setInterval(render,5000);
 let ch=null,rt=false,tmr;

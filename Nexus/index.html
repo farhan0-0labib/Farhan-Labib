@@ -30,6 +30,7 @@ main button.on{background:var(--accent);color:#fff}ul.tl{list-style:none;margin:
 #dlg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:40;padding:16px}#dlg .c{width:100%;max-width:380px;margin:0}#dlg input{width:100%;margin:6px 0 10px;font-weight:400}#dlg hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 .cta{display:inline-block;padding:9px 16px;border-radius:10px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600}
 aside a{display:flex;align-items:center;gap:10px}
+#mmg{width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--sheet);color:var(--ink)}#mto,#msb,#mbt,#mbu{width:100%;margin-bottom:2px}
 </style></head>
 <body><header><nav><a class="brand" href="../index.html">Farhan<span>.</span></a><button class="icon-btn menu-btn" aria-label="Menu" onclick="document.querySelector('.navlinks').classList.toggle('open')">☰</button><div class="navlinks"><a href="../index.html">Home</a><a href="../about.html">About</a><a href="../attendance-cloud.html">Attendance</a><a class="active" href="../nexus/">Nexus</a><a href="../projects.html">Projects</a><a href="../blog.html">Blog</a><a href="../social.html">Social</a><a href="../routine.html">Routine</a><a href="../contact.html">Contact</a></div><button class="icon-btn" id="theme">Theme</button><button class="icon-btn" id="me" hidden></button></nav></header>
 <main class="wrap"><div class="page-head"><div class="eyebrow">by Farhan Labib</div><h1 class="wm">NEXUS</h1><div class="muted">Internet · CCTV · Network. Everything connected, one center.</div></div>
@@ -92,11 +93,15 @@ function line(title,f,unit){const l=M.slice(0,range).reverse().map(x=>({t:x.at,v
  const pts=vs.map((v,i)=>`${(i/(vs.length-1)*600).toFixed(1)},${(112-(v-lo)/sp*104).toFixed(1)}`).join(' ');
  return `<div class="c">${title}: ${lo}–${hi} ${unit} (now ${vs.at(-1)} ${unit})<svg viewBox="0 0 600 120" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>${esc(time(l[0].t))} → ${esc(time(l.at(-1).t))}</div>`}
 let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,4000)};
+let MAIL={to:'',sub:'',msg:'',bt:'',bu:''};
+function mailHtml(m){const pr=(m.msg||'').split(/\n\s*\n/).filter(x=>x.trim()).map(x=>`<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#44413a;">${esc(x.trim()).replace(/\n/g,'<br>')}</p>`).join('');
+ const ok=m.bt&&/^https:\/\//.test(m.bu),btn=ok?`<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 20px;"><tr><td bgcolor="#1e6e4a" style="border-radius:10px;"><a href="${esc(m.bu)}" style="display:inline-block;padding:14px 30px;font:bold 16px Arial,sans-serif;color:#ffffff;text-decoration:none;">${esc(m.bt)}</a></td></tr></table>`:'';
+ return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f3f0e7;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 14px;"><table role="presentation" width="100%" style="max-width:520px;" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding-bottom:22px;font-family:Georgia,serif;"><div style="font-size:30px;font-weight:bold;letter-spacing:9px;color:#1e6e4a;padding-left:9px;">NEXUS</div><div style="font-size:13px;font-style:italic;letter-spacing:1px;color:#7a735f;margin-top:4px;">by Farhan Labib</div></td></tr><tr><td style="background:#ffffff;border:1px solid #e3ddcb;border-radius:16px;"><div style="height:5px;background:#d9a441;border-radius:16px 16px 0 0;"></div><div style="padding:30px;font-family:Arial,'Noto Sans Bengali',sans-serif;color:#2b2a26;"><h1 style="margin:0 0 16px;font:bold 24px/1.3 Georgia,serif;color:#1f1d19;">${esc(m.sub||'Message')}</h1>${pr||'<p style="color:#8a846f;">Your message will appear here.</p>'}${btn}</div></td></tr><tr><td align="center" style="padding-top:18px;font:12px Arial,sans-serif;color:#8a846f;">Nexus by Farhan Labib &middot; farhanlabib.dpdns.org</td></tr></table></td></tr></table></body></html>`}
 function render(){
- const ae=document.activeElement;if(ae&&(ae.id==='mem'||ae.id==='mnm'))return;
- const PG=ME&&ME.role==='owner'?PAGES.concat('members'):PAGES,p=PG.includes(location.hash.slice(1))?location.hash.slice(1):'overview';
+ const PG=ME&&ME.role==='owner'?PAGES.concat('members','mail'):PAGES,p=PG.includes(location.hash.slice(1))?location.hash.slice(1):'overview';
  const title=x=>x==='cctv'?'CCTV':x[0].toUpperCase()+x.slice(1);
  $('side').innerHTML=PG.map(x=>`<a href="#${x}" class="${x===p?'on':''}">${title(x)}</a>`).join('');
+ if(p==='mail'&&$('mailf'))return;
  const s=D.find(x=>x.id==='sentinel'),st=state(s?.last_seen),live=st==='Online',v=s?.data||{},tg=v.targets||[];
  const flag=ok=>badge(!live?(s?.last_seen?'Stale':'Unknown'):ok===undefined?'Unknown':ok?'Online':'Offline');
  const cam=tg.filter(t=>/^cam(?!era router)/i.test(t.name)),nvr=tg.find(t=>/^nvr/i.test(t.name));
@@ -113,9 +118,10 @@ function render(){
  if(p==='sensors')h+=sensorCards(v,live)+filter()+line('Temperature',d=>d.temp,'°C')+line('Humidity',d=>d.hum,'%')+line('Air quality',d=>d.mq135,'')+line('Gas / smoke',d=>d.mq2,'')+'<div class="c">Gas and air-quality labels compare each reading with the sensor own clean-air level, learned from recent history (needs about 30 readings). The sensors need 24–48 hours to warm up, show relative values, not ppm, and are not a safety alarm.</div>';
  if(p==='home')h+=`<div class="c"><h3>Family Home app</h3>A simple Bengali app with the light switch, room climate and status.<p>${FAM?`<a class="cta" href="../home/#k=${encodeURIComponent(FAM)}">Open Home app</a> <button data-copy="1">Copy link</button>`:'Not set up yet. Ask the owner.'}</p><ol><li>Open the app link on your phone.</li><li>Tap the “অ্যাপ হিসেবে রাখুন” button at the bottom, or use the browser menu → Install app / Add to Home screen.</li></ol><small>Treat this link like a key. Share it only with family.</small></div>`;
  if(p==='members'&&ME&&ME.role==='owner')h+=`<div class="c"><h3>Add a member</h3><p><input id="mem" type="email" placeholder="Email"> <input id="mnm" placeholder="Display name" maxlength="30"> <button data-add="1">Add</button></p><small>1) Add them here. 2) In Supabase → Authentication → Users, create their account (tick Auto Confirm) or send an invite. 3) They log in and can change the password from their name at the top.</small></div>`+table(['Name','Email','Role',''],MEM.map(m=>[esc(m.name),esc(m.email),esc(m.role),m.role==='owner'?'':`<button data-rm="${esc(m.email)}">Remove</button>`]));
+ if(p==='mail'&&ME&&ME.role==='owner')h+=`<div class="c" id="mailf"><p><input id="mto" type="email" placeholder="To (email)" value="${esc(MAIL.to)}"></p><p><input id="msb" placeholder="Subject (also the heading)" value="${esc(MAIL.sub)}"></p><p><textarea id="mmg" rows="7" placeholder="Write your message. Leave a blank line between paragraphs.">${esc(MAIL.msg)}</textarea></p><p><input id="mbt" placeholder="Button text (optional)" value="${esc(MAIL.bt)}"></p><p><input id="mbu" placeholder="Button link, https://... (optional)" value="${esc(MAIL.bu)}"></p><p><button data-send="1" class="cta" style="border:0">Send</button> <span id="mst"></span></p></div><h3>Preview</h3><iframe id="mprev" sandbox style="width:100%;height:480px;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe>`;
  if(p==='logs')h+=timeline(100);
  const typing=document.activeElement?.id==='find';
- $('view').innerHTML=h;
+ $('view').innerHTML=h;if(p==='mail'&&$('mprev'))$('mprev').srcdoc=mailHtml(MAIL);
  if(p==='network'){search();if(typing){const f=$('find');f.focus();f.setSelectionRange(f.value.length,f.value.length)}}
 }
 async function load(){
@@ -126,10 +132,14 @@ async function load(){
  if(bad){D=M=C=L=N=[]}else[D,M,C,L,N]=r.map(x=>x.data);updated=new Date();render();
 }
 onhashchange=render;
-$('view').oninput=e=>{if(e.target.id==='find'){find=e.target.value;search()}};
+$('view').oninput=e=>{const i=e.target.id,K={mto:'to',msb:'sub',mmg:'msg',mbt:'bt',mbu:'bu'};if(i==='find'){find=e.target.value;search()}else if(K[i]){MAIL[K[i]]=e.target.value;$('mprev').srcdoc=mailHtml(MAIL)}};
 $('theme').onclick=()=>{const t=['light','dark','amoled'],d=document.documentElement.dataset,n=t[(t.indexOf(d.theme)+1)%3];d.theme=n;try{localStorage.setItem('theme',n)}catch(e){}};
 $('pw').onkeydown=e=>{if(e.key==='Enter')$('in').click()};
-$('view').onclick=async e=>{const t=e.target.closest('[data-copy],[data-add],[data-rm],[data-refresh],[data-csv],[data-id],[data-mac],[data-node],[data-range]');if(!t)return;const{id,mac}=t.dataset;let r;
+$('view').onclick=async e=>{const t=e.target.closest('[data-send],[data-copy],[data-add],[data-rm],[data-refresh],[data-csv],[data-id],[data-mac],[data-node],[data-range]');if(!t)return;const{id,mac}=t.dataset;let r;
+ if(t.dataset.send){const to=MAIL.to.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to))return alert('Enter a valid email');if(!MAIL.sub.trim()||!MAIL.msg.trim())return alert('Subject and message are needed');if(!confirm('Send this email to '+to+'?'))return;
+ const st=$('mst');st.textContent='Sending...';const r0=await db.rpc('nx_send_mail',{p_to:to,p_subject:MAIL.sub.trim(),p_html:mailHtml(MAIL)});if(r0.error){st.textContent='';return alert(r0.error.message)}
+ for(let i=0;i<15;i++){await new Promise(z=>setTimeout(z,1500));const d=(await db.rpc('nx_mail_status',{p_id:r0.data})).data||{};if(d.code){st.textContent=d.code<300?'Sent':'Failed ('+d.code+'): '+(d.body||'');if(d.code<300)toast('Email sent');return}if(d.err){st.textContent='Failed: '+d.err;return}}
+ st.textContent='No answer yet. Check the Brevo logs.';return}
  if(t.dataset.copy){navigator.clipboard.writeText(location.origin+'/home/#k='+FAM).then(()=>toast('Link copied'));return}
  if(t.dataset.add){const em=($('mem').value||'').trim().toLowerCase(),nm=($('mnm').value||'').trim().slice(0,30);if(!em||!nm)return alert('Email and name needed');const{error}=await db.from('nx_members').insert({email:em,name:nm,role:'member'});if(error)return alert(error.message);toast('Member added');return loadMe(await sess())}
  if(t.dataset.rm){if(!confirm('Remove '+t.dataset.rm+'?'))return;const{error}=await db.from('nx_members').delete().eq('email',t.dataset.rm);if(error)return alert(error.message);return loadMe(await sess())}

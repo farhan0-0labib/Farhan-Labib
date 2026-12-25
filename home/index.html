@@ -24,9 +24,9 @@ nav button{flex:1;max-width:200px;padding:11px;border:0;border-radius:16px;backg
 <main><header class="top"><div><div class="sub" id="greet"></div><h1>আমাদের বাড়ি</h1></div><div class="nx"><span>NEXUS</span><small>by Farhan Labib</small></div></header>
 <section id="home"><div class="glass" style="margin-top:16px;padding-bottom:10px"><button id="bulb" aria-label="লাইট"><svg viewBox="0 0 64 64"><path class="glass-fill" d="M32 4C20 4 12 13 12 24c0 7 3 11 7 15 2 2 3 4 3 7v2h20v-2c0-3 1-5 3-7 4-4 7-8 7-15C52 13 44 4 32 4z"/><rect class="base" x="22" y="50" width="20" height="5" rx="2"/><rect class="base" x="25" y="57" width="14" height="4" rx="2"/></svg></button>
 <div id="lbl">…</div><div id="hint"></div><button class="sw" id="sw" role="switch" aria-label="লাইট চালু বন্ধ"><span id="swt">বন্ধ</span></button></div>
-<div class="grid" id="cards"></div></section>
+<div class="grid" id="cards"></div><div class="glass" id="wx" style="margin-top:12px"><div class="k">আবহাওয়া লোড হচ্ছে…</div></div><div class="glass" id="pr" style="margin-top:12px"><div class="k">নামাজের সময় লোড হচ্ছে…</div></div></section>
 <section id="status" hidden></section><p style="text-align:center;margin-top:22px"><button id="inst" hidden style="padding:10px 20px;border:0;border-radius:999px;font:600 1rem inherit;background:#fff;color:#111">অ্যাপ হিসেবে রাখুন</button></p>
-<p class="sub" style="text-align:center;margin-top:26px"><a href="../Nexus/">NEXUS Dashboard</a></p></main>
+<p class="sub" style="text-align:center;margin-top:26px"><a href="../nexus/">মালিকের ড্যাশবোর্ড</a></p></main>
 <nav><button id="t1" class="on">বাড়ি</button><button id="t2">অবস্থা</button></nav><div id="toast" hidden></div>
 <script>
 const B='https://fhfqytpubeixinrygmyi.supabase.co/rest/v1/rpc/',K='sb_publishable_01Bp2oqptmLLM8lXr_nQeQ_yzEmv2RQ',$=i=>document.getElementById(i);
@@ -71,5 +71,18 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch((
 let ip=null;addEventListener('beforeinstallprompt',x=>{x.preventDefault();ip=x;$('inst').hidden=false});
 $('inst').onclick=async()=>{if(!ip)return;ip.prompt();await ip.userChoice;ip=null;$('inst').hidden=true};
 addEventListener('appinstalled',()=>{$('inst').hidden=true});
+const LAT=25.63,LON=88.63;   // Dinajpur; change here if needed
+const bd=x=>String(x).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const WC=c=>c===0?'পরিষ্কার আকাশ':c<=2?'আংশিক মেঘলা':c===3?'মেঘলা':c<=48?'কুয়াশা':c<=57?'গুঁড়ি বৃষ্টি':c<=67?'বৃষ্টি':c<=77?'ঠান্ডা আবহাওয়া':c<=82?'ঝড়ো বৃষ্টি':'বজ্রসহ বৃষ্টি';
+async function wx(){try{const j=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FDhaka&forecast_days=1`)).json(),c=j.current,d=j.daily;
+ $('wx').innerHTML=`<div class="k">বাইরের আবহাওয়া</div><div class="v">${bn(c.temperature_2m,0)}° <span style="font-size:1rem;font-weight:600">${WC(c.weather_code)}</span></div><div class="k">সর্বোচ্চ ${bn(d.temperature_2m_max[0],0)}° · সর্বনিম্ন ${bn(d.temperature_2m_min[0],0)}° · বৃষ্টির সম্ভাবনা ${bn(d.precipitation_probability_max[0])}%</div>`}catch(x){$('wx').hidden=true}}
+const PN=[['Fajr','ফজর'],['Dhuhr','যোহর'],['Asr','আসর'],['Maghrib','মাগরিব'],['Isha','এশা']];let PT=null;
+const hm=x=>{const[a,b]=x.split(':').map(Number);return a*60+b};
+const bt=x=>{const[h,m]=x.split(':').map(Number),p=h<4?'রাত':h<6?'ভোর':h<12?'সকাল':h<15?'দুপুর':h<17?'বিকাল':h<19?'সন্ধ্যা':'রাত';return p+' '+bd(h%12||12)+':'+bd(String(m).padStart(2,'0'))};
+function prDraw(){if(!PT)return;const n=new Date(),now=n.getHours()*60+n.getMinutes(),nx=PN.findIndex(([k])=>hm(PT[k])>now);
+ $('pr').innerHTML='<div class="k">নামাজের সময় (আনুমানিক)</div>'+PN.map(([k,b],i)=>`<div class="row" style="${i===nx?'font-weight:700':''}"><span>${b}${i===nx?' (পরবর্তী)':''}</span><span>${bt(PT[k])}</span></div>`).join('')+`<div class="k" style="margin-top:6px">সূর্যোদয় ${bt(PT.Sunrise)}</div>`}
+async function pr(){const key='pt'+new Date().toDateString();try{PT=JSON.parse(localStorage.getItem(key))}catch(x){}
+ if(!PT){try{const j=await(await fetch(`https://api.aladhan.com/v1/timings?latitude=${LAT}&longitude=${LON}&method=1&school=1`)).json();PT={};for(const k of['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'])PT[k]=j.data.timings[k].slice(0,5);try{localStorage.setItem(key,JSON.stringify(PT))}catch(x){}}catch(x){$('pr').hidden=true;return}}prDraw()}
+wx();pr();setInterval(wx,1800000);setInterval(prDraw,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});tick();
 </script></body></html>

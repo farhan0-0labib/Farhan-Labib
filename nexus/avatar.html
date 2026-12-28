@@ -1,43 +1,34 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>Avatar Studio · Nexus</title><link rel="icon" href="../favicon.svg"><link rel="stylesheet" href="../styles.css">
 <style>
-.wrap{padding-top:28px;max-width:860px}[hidden]{display:none!important}
-.back{color:var(--muted);text-decoration:none;font-weight:600}
-h1{font:800 clamp(2rem,9vw,3.2rem)/1.1 var(--head);margin:14px 0;background:linear-gradient(90deg,var(--accent),var(--brass));-webkit-background-clip:text;background-clip:text;color:transparent}
-button,input{font:600 .9rem var(--body);padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--sheet);color:var(--ink)}button{cursor:pointer}
+body{margin:0}[hidden]{display:none!important}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--sheet);flex-wrap:wrap}
+header a{text-decoration:none;color:var(--muted);font-weight:700}
+h1{margin:0 auto 0 0;font:800 1.4rem var(--head);background:linear-gradient(90deg,var(--accent),var(--brass));-webkit-background-clip:text;background-clip:text;color:transparent}
+button{font:600 .85rem var(--body);padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);cursor:pointer}
 button.on,.main{background:var(--accent);border-color:var(--accent);color:#fff}
-.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0}
-.stage{background:var(--sheet);border:1px solid var(--line);border-radius:24px;padding:22px;text-align:center}
-#big{width:min(300px,80vw);aspect-ratio:1;border-radius:50%;padding:6px;background:linear-gradient(135deg,var(--accent),var(--brass))}
-#big img,.it img{width:100%;height:100%;border-radius:50%;background:var(--paper);display:block;object-fit:cover}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px}
-.it{text-align:center;font-size:.75rem;color:var(--muted);overflow-wrap:anywhere}.it img{aspect-ratio:1;height:auto;cursor:pointer}.it button{padding:2px 10px}
-.tabs{display:flex;gap:6px;overflow-x:auto;margin:16px 0 10px}.tabs button{white-space:nowrap}
-.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;max-height:300px;overflow:auto}
-.opts button{padding:4px;aspect-ratio:1}.opts img{width:100%;height:100%;display:block}.opts button.on{outline:3px solid var(--brass)}
-#ed h3{font-size:.9rem;margin:14px 0 6px;text-transform:capitalize}#ed input[type=color]{width:56px;height:40px;padding:2px}
-.sw{width:34px;height:34px;padding:0;border-radius:50%}
-</style></head><body><main class="wrap"><a class="back" href="./">← Nexus</a><h1>Avatar Studio</h1>
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:10px}
+#msg{text-align:center;margin:4px;color:var(--muted)}
+iframe{width:100%;height:calc(100vh - 170px);min-height:520px;border:0;display:block}
+#vpane{text-align:center;padding:16px}#pv{width:min(320px,85vw);border-radius:28px;box-shadow:0 12px 40px #0003}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;padding:16px}
+.card{background:var(--sheet);border:1px solid var(--line);border-radius:18px;padding:12px;text-align:center;font-size:.8rem}
+.card img{width:100%;aspect-ratio:1;border-radius:14px}.card button{padding:4px 10px;margin:2px}
+</style></head><body>
+<header><a href="./">← Nexus</a><h1>Avatar Studio</h1><button data-t="h" class="on">Huimian</button><button data-t="v">Visual seed</button><button data-t="s">Saved</button></header>
 <p id="msg" role="status">Loading…</p>
-<div id="app" hidden>
-<div class="stage"><div class="row"><button data-e="visual">Visual seed</button><button data-e="huimian">Huimian avatar</button></div>
-<img id="x" hidden alt=""><div class="row"><div id="big"><img id="pv" alt="Avatar preview"></div></div>
-<div class="row"><input id="seed" maxlength="40" aria-label="Seed"><button id="rnd" class="main">New avatar</button></div>
-<div class="row"><button id="save">Save</button><button id="dl">Download PNG</button><button id="pf">Set as profile photo</button></div></div>
-<div class="tabs" id="tabs"></div><div id="ed"></div><div class="stage" style="margin-top:20px"><h2>Huimian full editor</h2><p>Sob option ekhane. Design sesh hole editor er “复制配置” (copy config) chapun, tarpor nicher button.</p>
-<div class="row"><button id="full" class="main">Open full editor</button><button id="imp">Paste config</button></div>
-<iframe id="wb" hidden title="Huimian editor" allow="clipboard-write" style="width:100%;height:80vh;border:1px solid var(--line);border-radius:12px"></iframe></div>
-<h2 id="ht">My seeds</h2><div class="grid" id="list"></div></div></main>
+<div class="bar" id="acts" hidden><button id="save" class="main">Save</button><button id="dl">Download PNG</button><button id="pf">Set profile photo</button></div>
+<iframe id="wb" title="Huimian editor" allow="clipboard-write"></iframe>
+<div id="vpane" hidden><img id="pv" alt="Visual seed"><div class="bar"><button id="rnd">New seed</button><span id="styles"></span></div><div class="bar" id="pals"></div></div>
+<div class="grid" id="list" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script type="module">
 try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light'}catch(e){}
 const db=supabase.createClient('https://fhfqytpubeixinrygmyi.supabase.co','sb_publishable_01Bp2oqptmLLM8lXr_nQeQ_yzEmv2RQ');
-const $=i=>document.getElementById(i);
-let engine='visual',HM=null,me,owner=false,names={};
-// Put a commit hash here instead of 'main' to lock the library version
+const $=i=>document.getElementById(i),say=t=>$('msg').textContent=t;
+// Replace 'main' with a commit hash to lock the library version
 const REF='main',CDN=`https://cdn.jsdelivr.net/gh/weme1206/huimian-avatar@${REF}/`;
-try{const[a,c]=await Promise.all([import(CDN+'src/avatar.js'),import(CDN+'src/catalog.js')]);HM={render:a.renderAvatar,presets:c.presets}}catch(e){console.warn(e)}
-
+let render,me,owner=false,names={},tab='h',seed='',opt={};
 function rng(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.codePointAt(0),16777619);
  return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
 const uri=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
@@ -53,80 +44,49 @@ function visual(seed,o={}){
  if(style===4){const w=100;for(let y=0;y<4;y++)for(let x=0;x<4;x++)b+=`<g transform="translate(${x*w} ${y*w}) rotate(${(r()*4|0)*90} 50 50)"><rect width="100" height="100" fill="${col()}"/><path d="M0 0H100A100 100 0 0 1 0 100Z" fill="${col()}"/>${r()<.35?`<circle cx="50" cy="50" r="${n(12,30)}" fill="${P[0]}"/>`:''}</g>`}
  return`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">${b}</svg>`}
 
-function huiCfg(seed){
- const r=rng(seed),any=()=>structuredClone(HM.presets[r()*HM.presets.length|0].config),base=any(),c=structuredClone(base);
- for(const k of Object.keys(c)){const o=any();if(k!=='colors'&&k in o&&r()<.35)c[k]=o[k]}
- const hex=()=>{const h=r()*360,s=.35+r()*.5,l=.3+r()*.4,f=n=>{const k=(n+h/30)%12,v=l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1));return Math.round(v*255).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};
- for(const k in c.colors||{})if(!/skin/i.test(k)&&String(c.colors[k]).startsWith('#'))c.colors[k]=hex();
- try{HM.render(c);return c}catch(e){return base}}
-function huiSvg(c){let s=HM.render(c);
- if(!s.includes('xmlns='))s=s.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');return s}
 
-let cfg={},tab='';
-const art=(e,seed,c)=>{try{return e==='visual'?uri(visual(seed,c||{})):HM?uri(huiSvg(c||huiCfg(seed))):''}catch(x){return''}};
-const newSeed=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>x.toString(36).padStart(2,'0')).join('');
-const paint=()=>{$('pv').src=art(engine,$('seed').value||'nexus',cfg);document.querySelectorAll('[data-e]').forEach(b=>b.classList.toggle('on',b.dataset.e===engine))};
-const show=(c)=>{cfg=c&&c.nodeType===undefined?structuredClone(c):engine==='visual'?{}:HM?huiCfg($('seed').value||'nexus'):{};paint();editor()};
-const edit=f=>{f(cfg);$('seed').value=newSeed();paint();editor()};
-const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
-const option=(src,on,click)=>el('button',{className:on?'on':'',onclick:click},el('img',{src,loading:'lazy',alt:'option'}));
-const SW=['#ffd7c7','#e0a882','#9b5f4f','#363346','#9a78d0','#d97aa0','#4a7f74','#5f7fd0','#e8cf9c','#f2f2f2','#c2410c','#14532d'];
-const GROUPS=[['Hair',/hair|bang/i],['Eyes',/eye|pupil|iris|brow|lash/i],['Features',/nose|mouth|lip|blush|mark|feature/i],['Accessories',/acc|hat|glass|horn|wing|halo|orn|jewel/i],['Clothes',/cloth|collar|outfit|top/i]];
-const groupOf=k=>(GROUPS.find(g=>g[1].test(k))||['Look'])[0];
-let PARTS;
-function parts(){if(PARTS)return PARTS;PARTS={};const list=HM.presets.map(p=>p.config);
- for(const k of new Set(list.flatMap(Object.keys))){if(/^(colors|id|name|label|tags|description)$/i.test(k))continue;
-  const m=new Map(list.filter(c=>k in c).map(c=>[JSON.stringify(c[k]),c[k]]));if(m.size>1&&m.size<200)PARTS[k]=[...m.values()]}
- return PARTS}
-function editor(){
- const ed=$('ed');let names,body=[];
- if(engine==='visual'){names=['Style','Palette'];if(!names.includes(tab))tab='Style';
-  const seed=$('seed').value||'nexus';
-  body=[el('div',{className:'opts'},...(tab==='Style'?[0,1,2,3,4].map(i=>option(art('visual',seed,{...cfg,style:i}),cfg.style===i,()=>edit(c=>c.style=i))):PAL.map((_,i)=>option(art('visual',seed,{...cfg,pal:i}),cfg.pal===i,()=>edit(c=>c.pal=i)))))]}
- else if(HM){const P=parts();names=[...new Set(Object.keys(P).map(groupOf)),'Colors'];if(!names.includes(tab))tab=names[0];
-  if(tab==='Colors')for(const k in cfg.colors||{}){const set=v=>edit(c=>c.colors[k]=v);
-   body.push(el('h3',{textContent:k}),el('div',{className:'row'},el('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(cfg.colors[k])?cfg.colors[k]:'#888888',onchange:e=>set(e.target.value)}),...SW.map(v=>{const b=el('button',{className:'sw',title:v,onclick:()=>set(v)});b.style.background=v;return b})))}
-  else for(const k in P){if(groupOf(k)!==tab)continue;
-   const seen=new Set(),btns=[];for(const v of P[k]){const src=art('huimian','',{...cfg,[k]:v});if(!src||seen.has(src))continue;seen.add(src);btns.push(option(src,JSON.stringify(cfg[k])===JSON.stringify(v),()=>edit(c=>c[k]=structuredClone(v))))}
-   if(btns.length>1)body.push(el('h3',{textContent:k.replace(/([A-Z])/g,' $1')}),el('div',{className:'opts'},...btns))}}
- else names=[];
- $('tabs').replaceChildren(...names.map(n=>el('button',{textContent:n,className:n===tab?'on':'',onclick:()=>{tab=n;editor()}})));
- ed.replaceChildren(...body)}
-const roll=()=>{$('seed').value=newSeed();show()};
-const raster=(size,type)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,size,size);const k=Math.min(size/i.width,size/i.height);g.drawImage(i,(size-i.width*k)/2,(size-i.height*k)/2,i.width*k,i.height*k);ok(c.toDataURL(type,.9))};i.onerror=no;i.src=$('pv').src});
-const say=t=>$('msg').textContent=t;
-
-async function list(){
- const{data,error}=await db.from('nx_avatars').select('*').order('created_at',{ascending:false});
- if(error)return say(error.message);
- $('list').replaceChildren(...data.map(a=>{const d=document.createElement('div');d.className='it';
-  const i=new Image();i.src=art(a.engine,a.seed,a.config);i.alt=a.seed;i.onclick=()=>{engine=a.engine;$('seed').value=a.seed;show(a.config);scrollTo({top:0,behavior:'smooth'})};
-  d.append(i,document.createElement('br'),owner?`${names[a.email]||a.email} · ${a.seed}`:a.seed,document.createElement('br'));
-  const x=document.createElement('button');x.textContent='Delete';x.onclick=async()=>{if(confirm('Delete this seed?')){await db.from('nx_avatars').delete().eq('id',a.id);list()}};d.append(x);return d}))}
-
-const{data:{session}}=await db.auth.getSession();
-if(!session)say('Please log in to Nexus first.');else{
+const TR={'绘面':'Huimian','二次元头像工坊':'Avatar Workshop','自定义角色':'Customize','角色预设':'Presets','随机生成':'Randomize','快速随机':'Quick random','重置为基础脸':'Reset','形象':'Look','发型':'Hair','眼睛':'Eyes','五官':'Features','饰品':'Accessories','衣领':'Collar','配色':'Colors','性别':'Gender','种族':'Race','年龄':'Age','脸型':'Face shape','耳型':'Ears','锁定部件':'Lock part','推荐配色':'Suggested','随机配色':'Random colors','肤色 / 骨色':'Skin','发色':'Hair color','瞳色':'Eye color','衣领颜色':'Collar color','头像预览':'Preview','复制配置':'Copy config','导出 PNG':'Export PNG'};
+function translate(d){const w=d.createTreeWalker(d.body,4);let n;while(n=w.nextNode()){const k=n.nodeValue.trim();if(TR[k])n.nodeValue=n.nodeValue.replace(k,TR[k])}}
+const before={...localStorage};
+async function openEditor(){
+ const{files}=await(await fetch(`https://data.jsdelivr.com/v1/packages/gh/weme1206/huimian-avatar@${REF}?structure=flat`)).json();
+ const pages=files.map(f=>f.name).filter(n=>/^\/(design\/.*|index)\.html$/.test(n));
+ const p=pages.find(n=>n.endsWith('/index.html'))||pages[0];if(!p)throw Error('Editor page not found');
+ const url=CDN+p.slice(1),html=await(await fetch(url)).text();
+ $('wb').onload=()=>{const d=$('wb').contentDocument;if(!d?.body)return;translate(d);new MutationObserver(()=>translate(d)).observe(d.body,{childList:true,subtree:true})};
+ $('wb').srcdoc=html.replace(/<head[^>]*>/i,m=>`${m}<base href="${url}">`)}
+const find=(o,d=0)=>{if(!o||typeof o!=='object'||d>3)return;if(o.colors&&Object.keys(o).length>2)return o;for(const k of ['config','character','current',...Object.keys(o)]){const r=find(o[k],d+1);if(r)return r}};
+// the editor autosaves in this browser; read the current design from there
+async function current(){
+ const keys=Object.keys(localStorage).filter(k=>!k.startsWith('sb-')).sort((a,b)=>(localStorage[b]!==before[b])-(localStorage[a]!==before[a]));
+ for(const k of keys){try{const c=find(JSON.parse(localStorage[k]));if(c){render(c);return c}}catch(e){}}
+ const t=prompt('Editor e “Copy config” chepe ekhane paste korun');const c=t&&find(JSON.parse(t));if(!c)throw Error('No design found');return c}
+const svgOf=(e,s,c)=>{if(e==='visual')return visual(s,c||{});const x=render(c);return x.includes('xmlns=')?x:x.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"')};
+const raster=(svg,size,type)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,size,size);const w=i.width||1,h=i.height||1,k=Math.min(size/w,size/h);g.drawImage(i,(size-w*k)/2,(size-h*k)/2,w*k,h*k);ok(c.toDataURL(type,.9))};i.onerror=()=>no(Error('Image failed'));i.src=uri(svg)});
+const download=async(svg,n)=>{const a=document.createElement('a');a.href=await raster(svg,1024,'image/png');a.download=`nexus-${n}.png`;a.click()};
+const setPic=async svg=>{const{error}=await db.from('nx_avatar_pic').upsert({email:me,pic:await raster(svg,192,'image/jpeg')});if(error)throw error;say('Profile photo updated.')};
+const active=async()=>tab==='v'?{engine:'visual',seed,config:{...opt}}:{engine:'huimian',seed:'h-'+Date.now().toString(36),config:await current()};
+const guard=f=>async()=>{try{await f()}catch(e){say(e.message)}};
+const btn=(t,f,on)=>{const b=document.createElement('button');b.textContent=t;b.onclick=guard(f);if(on)b.className='on';return b};
+function paint(){$('pv').src=uri(visual(seed,opt));
+ $('styles').replaceChildren(...['Orbit','Mosaic','Waves','Mandala','Tiles'].map((n,i)=>btn(n,()=>{opt.style=i;paint()},opt.style===i)));
+ $('pals').replaceChildren(...PAL.map((p,i)=>{const b=btn('',()=>{opt.pal=i;paint()},opt.pal===i);b.style.cssText=`width:44px;height:32px;background:linear-gradient(90deg,${p.join()});outline:${opt.pal===i?'3px solid var(--brass)':'0'}`;return b}))}
+const roll=()=>{seed=Math.random().toString(36).slice(2,12);opt={};paint()};
+async function list(){const{data,error}=await db.from('nx_avatars').select('*').order('created_at',{ascending:false});if(error)throw error;
+ $('list').replaceChildren(...data.flatMap(a=>{let svg;try{svg=svgOf(a.engine,a.seed,a.config)}catch(e){return[]}
+  const d=document.createElement('div');d.className='card';const i=new Image();i.src=uri(svg);i.alt=a.seed;
+  d.append(i,document.createElement('br'),owner?`${names[a.email]||a.email} · ${a.seed}`:a.seed,document.createElement('br'),btn('PNG',()=>download(svg,a.seed)),btn('Profile',()=>setPic(svg)),btn('Delete',async()=>{if(confirm('Delete?')){await db.from('nx_avatars').delete().eq('id',a.id);await list()}}));return[d]}))}
+function go(t){tab=t;$('wb').hidden=t!=='h';$('vpane').hidden=t!=='v';$('list').hidden=t!=='s';$('acts').hidden=t==='s';say('');
+ document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='s')guard(list)()}
+guard(async()=>{
+ const{data:{session}}=await db.auth.getSession();if(!session)throw Error('Please log in to Nexus first.');
  me=session.user.email.toLowerCase();
  const mem=(await db.from('nx_members').select('*')).data||[];mem.forEach(m=>names[m.email.toLowerCase()]=m.name);
- const mine=mem.find(m=>m.email.toLowerCase()===me);
- if(!mine)say('This account has no Nexus access.');else{
-  owner=mine.role==='owner';$('ht').textContent=owner?'Everyone’s seeds':'My seeds';
-  $('app').hidden=false;say('');
-  if(!HM){const b=document.querySelector('[data-e=huimian]');b.disabled=true;say('Could not load Huimian. Check the internet connection.')}
-  document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{engine=b.dataset.e;tab='';show()});
-  $('rnd').onclick=roll;$('seed').oninput=()=>show();
-  $('save').onclick=async()=>{const{error}=await db.from('nx_avatars').insert({email:me,engine,seed:$('seed').value.trim(),config:cfg});say(error?(error.code==='23505'?'Already saved.':error.message):'Saved.');list()};
-  $('dl').onclick=async()=>{const a=document.createElement('a');a.href=await raster(1024,'image/png');a.download=`nexus-${engine}-${$('seed').value}.png`;a.click()};
-  $('pf').onclick=async()=>{const{error}=await db.from('nx_avatar_pic').upsert({email:me,pic:await raster(192,'image/jpeg')});say(error?error.message:'Profile photo updated.')};
-  $('full').onclick=async()=>{try{
-    const{files}=await(await fetch(`https://data.jsdelivr.com/v1/packages/gh/weme1206/huimian-avatar@${REF}?structure=flat`)).json();
-    const pages=files.map(f=>f.name).filter(n=>/^\/(design\/.*|index)\.html$/.test(n));
-    const p=pages.find(n=>n.endsWith('/index.html'))||pages[0];if(!p)throw 0;
-    const url=CDN+p.slice(1),html=await(await fetch(url)).text();
-    $('wb').srcdoc=html.replace(/<head[^>]*>/i,m=>`${m}<base href="${url}">`);$('wb').hidden=false;
-  }catch(e){say('Could not open the full editor.')}};
-  $('imp').onclick=async()=>{let t;try{t=await navigator.clipboard.readText()}catch(e){}
-    t=t||prompt('Paste the copied config here');if(!t)return;
-    try{const j=JSON.parse(t),c=j.config||j;if(!c.colors)throw 0;huiSvg(c);engine='huimian';tab='';$('seed').value=newSeed();show(c);say('Design loaded. Press Save.');scrollTo({top:0,behavior:'smooth'})}catch(e){say('Could not read this config.')}};
-  roll();list()}}
+ const mine=mem.find(m=>m.email.toLowerCase()===me);if(!mine)throw Error('This account has no Nexus access.');owner=mine.role==='owner';
+ render=(await import(CDN+'src/avatar.js')).renderAvatar;
+ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>go(b.dataset.t));
+ $('save').onclick=guard(async()=>{const a=await active();const{error}=await db.from('nx_avatars').insert({email:me,...a});say(error?(error.code==='23505'?'Already saved.':error.message):'Saved.')});
+ $('dl').onclick=guard(async()=>{const a=await active();await download(svgOf(a.engine,a.seed,a.config),a.seed)});
+ $('pf').onclick=guard(async()=>{const a=await active();await setPic(svgOf(a.engine,a.seed,a.config))});
+ $('rnd').onclick=roll;roll();go('h');say('Editor loading…');await openEditor();say('')})();
 </script></body></html>

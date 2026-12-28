@@ -249,7 +249,7 @@ async function loadMe(s){if(!s)return;SU=s.user;const em=s.user.email.toLowerCas
  FAM=((await db.from('nx_family').select('token').limit(1)).data||[{}])[0].token||null;
  $('me').innerHTML=`<span>${esc(ME.name)}</span><span class="tag ${ME.role||''}">${role(ME.role)}</span>`;$('me').hidden=false;if(!ME.role)$('msg').textContent='This account has no Nexus access. Ask the owner to add you.';
  if(pw){pw=false;openAcct(true)}render()}
-const SBU='https://fhfqytpubeixinrygmyi.supabase.co',SBK='sb_publishable_01Bp2oqptmLLM8lXr_nQeQ_yzEmv2RQ',FN=SBU+'/functions/v1/nexus-admin';
+const SBU='https://fhfqytpubeixinrygmyi.supabase.co',SBK='sb_publishable_01Bp2oqptmLLM8lXr_nQeQ_yzEmv2RQ',FN=SBU+'/functions/v1/nexus-api';
 let ACCSET=false,SU=null;
 const chip=()=>`<span>${esc(ME.name)}</span><span class="tag ${ME.role||''}">${role(ME.role)}</span>`;
 function clearForm(){$('view').querySelectorAll('input,textarea').forEach(x=>{if(x.type!=='radio'&&x.type!=='checkbox')x.value=''})}

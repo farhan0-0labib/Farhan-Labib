@@ -24,14 +24,19 @@ button.on,.main{background:var(--accent);border-color:var(--accent);color:#fff}
 <img id="x" hidden alt=""><div class="row"><div id="big"><img id="pv" alt="Avatar preview"></div></div>
 <div class="row"><input id="seed" maxlength="40" aria-label="Seed"><button id="rnd" class="main">New avatar</button></div>
 <div class="row"><button id="save">Save</button><button id="dl">Download PNG</button><button id="pf">Set as profile photo</button></div></div>
-<div class="tabs" id="tabs"></div><div id="ed"></div><h2 id="ht">My seeds</h2><div class="grid" id="list"></div></div></main>
+<div class="tabs" id="tabs"></div><div id="ed"></div><div class="stage" style="margin-top:20px"><h2>Huimian full editor</h2><p>Sob option ekhane. Design sesh hole editor er “复制配置” (copy config) chapun, tarpor nicher button.</p>
+<div class="row"><button id="full" class="main">Open full editor</button><button id="imp">Paste config</button></div>
+<iframe id="wb" hidden title="Huimian editor" allow="clipboard-write" style="width:100%;height:80vh;border:1px solid var(--line);border-radius:12px"></iframe></div>
+<h2 id="ht">My seeds</h2><div class="grid" id="list"></div></div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script type="module">
 try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light'}catch(e){}
 const db=supabase.createClient('https://fhfqytpubeixinrygmyi.supabase.co','sb_publishable_01Bp2oqptmLLM8lXr_nQeQ_yzEmv2RQ');
 const $=i=>document.getElementById(i);
 let engine='visual',HM=null,me,owner=false,names={};
-try{const[a,c]=await Promise.all([import('./vendor/huimian/avatar.js'),import('./vendor/huimian/catalog.js')]);HM={render:a.renderAvatar,presets:c.presets}}catch(e){console.warn(e)}
+// Put a commit hash here instead of 'main' to lock the library version
+const REF='main',CDN=`https://cdn.jsdelivr.net/gh/weme1206/huimian-avatar@${REF}/`;
+try{const[a,c]=await Promise.all([import(CDN+'src/avatar.js'),import(CDN+'src/catalog.js')]);HM={render:a.renderAvatar,presets:c.presets}}catch(e){console.warn(e)}
 
 function rng(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.codePointAt(0),16777619);
  return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
@@ -107,11 +112,21 @@ if(!session)say('Please log in to Nexus first.');else{
  if(!mine)say('This account has no Nexus access.');else{
   owner=mine.role==='owner';$('ht').textContent=owner?'Everyone’s seeds':'My seeds';
   $('app').hidden=false;say('');
-  if(!HM){const b=document.querySelector('[data-e=huimian]');b.disabled=true;say('Huimian files not found in vendor/huimian/.')}
+  if(!HM){const b=document.querySelector('[data-e=huimian]');b.disabled=true;say('Could not load Huimian. Check the internet connection.')}
   document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{engine=b.dataset.e;tab='';show()});
   $('rnd').onclick=roll;$('seed').oninput=()=>show();
   $('save').onclick=async()=>{const{error}=await db.from('nx_avatars').insert({email:me,engine,seed:$('seed').value.trim(),config:cfg});say(error?(error.code==='23505'?'Already saved.':error.message):'Saved.');list()};
   $('dl').onclick=async()=>{const a=document.createElement('a');a.href=await raster(1024,'image/png');a.download=`nexus-${engine}-${$('seed').value}.png`;a.click()};
   $('pf').onclick=async()=>{const{error}=await db.from('nx_avatar_pic').upsert({email:me,pic:await raster(192,'image/jpeg')});say(error?error.message:'Profile photo updated.')};
+  $('full').onclick=async()=>{try{
+    const{files}=await(await fetch(`https://data.jsdelivr.com/v1/packages/gh/weme1206/huimian-avatar@${REF}?structure=flat`)).json();
+    const pages=files.map(f=>f.name).filter(n=>/^\/(design\/.*|index)\.html$/.test(n));
+    const p=pages.find(n=>n.endsWith('/index.html'))||pages[0];if(!p)throw 0;
+    const url=CDN+p.slice(1),html=await(await fetch(url)).text();
+    $('wb').srcdoc=html.replace(/<head[^>]*>/i,m=>`${m}<base href="${url}">`);$('wb').hidden=false;
+  }catch(e){say('Could not open the full editor.')}};
+  $('imp').onclick=async()=>{let t;try{t=await navigator.clipboard.readText()}catch(e){}
+    t=t||prompt('Paste the copied config here');if(!t)return;
+    try{const j=JSON.parse(t),c=j.config||j;if(!c.colors)throw 0;huiSvg(c);engine='huimian';tab='';$('seed').value=newSeed();show(c);say('Design loaded. Press Save.');scrollTo({top:0,behavior:'smooth'})}catch(e){say('Could not read this config.')}};
   roll();list()}}
 </script></body></html>

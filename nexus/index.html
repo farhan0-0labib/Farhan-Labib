@@ -146,7 +146,7 @@ function render(){
  CH={};chN=0;
  const PG=ME&&ME.role==='owner'?PAGES.concat('members','mail','schedule'):PAGES,p=PG.includes(location.hash.slice(1))||location.hash==='#account'?location.hash.slice(1):'overview';
  const title=x=>x==='cctv'?'CCTV':x[0].toUpperCase()+x.slice(1);
- $('side').innerHTML=PG.map(x=>`<a href="#${x}" class="${x===p?'on':''}">${title(x)}</a>`).join('');
+ $('side').innerHTML=PG.map(x=>`<a href="#${x}" class="${x===p?'on':''}">${title(x)}</a>`).join('')+'<a href="avatar.html">✦ Avatar Studio</a>';
  if(p==='mail'&&$('mailf'))return;
  if(['account','members','schedule'].includes(p)&&$('view').dataset.p===p&&[...$('view').querySelectorAll('input:not([type=radio]):not([type=checkbox]),textarea')].some(x=>x.value))return;
  if(!loaded){$('view').innerHTML='<div class="g">'+'<div class="c sk"></div>'.repeat(4)+'</div>';return}
@@ -169,7 +169,7 @@ function render(){
  if(p==='mail'&&ME&&ME.role==='owner')h+=`<div class="c" id="mailf"><p><select id="mtp">${TPL.map((x,i)=>`<option value="${i}">Template: ${x[0]}</option>`).join('')}</select></p><p><select id="msk">${Object.entries(SK).map(([v,x])=>`<option value="${v}"${MAIL.sk===v?' selected':''}>Design: ${x.n}</option>`).join('')}</select></p><p><input id="mto" type="email" placeholder="To (email)" value="${esc(MAIL.to)}"></p><p><input id="mnn" placeholder="Recipient name (replaces {name})" value="${esc(MAIL.nm)}"></p><p><input id="msb" placeholder="Subject (also the heading)" value="${esc(MAIL.sub)}"></p><p><textarea id="mmg" rows="7" placeholder="Write your message. Leave a blank line between paragraphs.">${esc(MAIL.msg)}</textarea></p><p><input id="mbt" placeholder="Button text (optional)" value="${esc(MAIL.bt)}"></p><p><input id="mbu" placeholder="Button link, e.g. farhanlabib.dpdns.org (optional)" value="${esc(MAIL.bu)}"></p><p><button data-send="1" class="cta" style="border:0">Send</button> <span id="mst"></span></p><small>Fill the link to add a button. Without button text it says "Open link". https:// is added for you.</small></div><h3>Preview</h3><iframe id="mprev" sandbox style="width:100%;height:480px;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe>`;
  if(p==='schedule'&&ME&&ME.role==='owner'){if(SCH===null){loadSch();h+='<div class="c">Loading...</div>'}else h+=`<div class="c"><h3>Add a schedule</h3><p><input id="sl" placeholder="Name, e.g. Evening light" maxlength="40"></p><p><select id="sa"><option value="relay_on">Turn the light ON</option><option value="relay_off">Turn the light OFF</option></select> <input id="st" type="time" value="18:00"></p><p>${DAYS.map(x=>`<label style="margin-right:8px;white-space:nowrap"><input type="checkbox" class="dchk" value="${x[0]}" checked> ${x[1]}</label>`).join(' ')}</p><p><button data-sadd="1" class="cta" style="border:0">Add</button></p><small>Bangladesh time (UTC+6). If the controller is offline at that minute, the command waits 3 minutes.</small></div>`+table(['Name','Action','Time','Days','',''],SCH.map(x=>[esc(x.label),x.action==='relay_on'?'ON':'OFF',esc(x.at_time.slice(0,5)),esc(dayTxt(x.days)),`<button data-stog="${x.id}">${x.enabled?'Enabled':'Disabled'}</button>`,`<button data-sdel="${x.id}">Delete</button>`]))}
  if(p==='account'&&ME){const d=x=>x?new Date(x).toLocaleString([],{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'-';
-  h+=`<div class="acct"><div class="c prof"><div class="av">${esc((ME.name||'?')[0].toUpperCase())}</div><div><h3>${esc(ME.name)}</h3><div>${esc(ME.email)}</div><span class="tag ${ME.role||''}">${role(ME.role)}</span></div></div>
+  h+=`<div class="acct"><div class="c prof">${PIC?picImg(68):`<div class="av">${esc((ME.name||'?')[0].toUpperCase())}</div>`}<div><h3>${esc(ME.name)}</h3><div>${esc(ME.email)}</div><span class="tag ${ME.role||''}">${role(ME.role)}</span></div></div>
 <div class="g2"><div class="c"><h3>Profile</h3><label for="nm">Display name</label><input id="nm" maxlength="30" value="${esc(ME.name)}"><p><button data-nm="1">Save name</button></p><small>Shown at the top and in the activity log.</small></div>
 <div class="c"><h3>Password</h3>${ACCSET?'<p class="Stale">Choose a password to finish setting up your account.</p>':''}<label for="np">New password</label><input id="np" type="password" autocomplete="new-password"><label for="np2">Repeat password</label><input id="np2" type="password" autocomplete="new-password"><div class="meter"><i id="pm"></i></div><small id="pt">At least 8 characters</small><p><button data-np="1">Change password</button></p></div>
 <div class="c"><h3>Session</h3>Last sign-in: ${esc(d(SU&&SU.last_sign_in_at))}<br>Account created: ${esc(d(SU&&SU.created_at))}<p><button data-out="1">Log out</button></p></div></div></div>`}
@@ -247,11 +247,13 @@ const sess=async()=>(await db.auth.getSession()).data.session,role=r=>r==='owner
 async function loadMe(s){if(!s)return;SU=s.user;const em=s.user.email.toLowerCase();MEM=(await db.from('nx_members').select('*')).data||[];
  ME=MEM.find(x=>x.email.toLowerCase()===em)||{email:em,name:em.split('@')[0],role:null};
  FAM=((await db.from('nx_family').select('token').limit(1)).data||[{}])[0].token||null;
- $('me').innerHTML=`<span>${esc(ME.name)}</span><span class="tag ${ME.role||''}">${role(ME.role)}</span>`;$('me').hidden=false;if(!ME.role)$('msg').textContent='This account has no Nexus access. Ask the owner to add you.';
+ PIC=((await db.from('nx_avatar_pic').select('pic').eq('email',em)).data||[{}])[0]?.pic||'';
+ $('me').innerHTML=chip();$('me').hidden=false;if(!ME.role)$('msg').textContent='This account has no Nexus access. Ask the owner to add you.';
  if(pw){pw=false;openAcct(true)}render()}
 const SBU='https://fhfqytpubeixinrygmyi.supabase.co',SBK='sb_publishable_01Bp2oqptmLLM8lXr_nQeQ_yzEmv2RQ',FN=SBU+'/functions/v1/nexus-admin';
-let ACCSET=false,SU=null;
-const chip=()=>`<span>${esc(ME.name)}</span><span class="tag ${ME.role||''}">${role(ME.role)}</span>`;
+let ACCSET=false,SU=null,PIC='';
+const picImg=n=>`<img src="${esc(PIC)}" alt="" style="width:${n}px;height:${n}px;border-radius:50%">`;
+const chip=()=>`${PIC?picImg(24):''}<span>${esc(ME.name)}</span><span class="tag ${ME.role||''}">${role(ME.role)}</span>`;
 function clearForm(){$('view').querySelectorAll('input,textarea').forEach(x=>{if(x.type!=='radio'&&x.type!=='checkbox')x.value=''})}
 function openAcct(set){ACCSET=!!set;if(location.hash==='#account')render();else location.hash='account'}
 $('me').onclick=()=>openAcct();

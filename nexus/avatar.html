@@ -1,0 +1,83 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Avatar Studio · Nexus</title><link rel="icon" href="../favicon.svg"><link rel="stylesheet" href="../styles.css">
+<style>
+.wrap{padding-top:28px;max-width:860px}[hidden]{display:none!important}
+.back{color:var(--muted);text-decoration:none;font-weight:600}
+h1{font:800 clamp(2rem,9vw,3.2rem)/1.1 var(--head);margin:14px 0;background:linear-gradient(90deg,var(--accent),var(--brass));-webkit-background-clip:text;background-clip:text;color:transparent}
+button,input{font:600 .9rem var(--body);padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--sheet);color:var(--ink)}button{cursor:pointer}
+button.on,.main{background:var(--accent);border-color:var(--accent);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+.stage{background:var(--sheet);border:1px solid var(--line);border-radius:24px;padding:22px;text-align:center}
+#big{width:min(300px,80vw);aspect-ratio:1;border-radius:50%;padding:6px;background:linear-gradient(135deg,var(--accent),var(--brass))}
+#big img,.it img{width:100%;height:100%;border-radius:50%;background:var(--paper);display:block;object-fit:cover}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px}
+.it{text-align:center;font-size:.75rem;color:var(--muted);overflow-wrap:anywhere}.it img{aspect-ratio:1;height:auto;cursor:pointer}.it button{padding:2px 10px}
+</style></head><body><main class="wrap"><a class="back" href="./">← Nexus</a><h1>Avatar Studio</h1>
+<p id="msg" role="status">Loading…</p>
+<div id="app" hidden>
+<div class="stage"><div class="row"><button data-e="visual">Visual seed</button><button data-e="huimian">Huimian avatar</button></div>
+<img id="x" hidden alt=""><div class="row"><div id="big"><img id="pv" alt="Avatar preview"></div></div>
+<div class="row"><input id="seed" maxlength="40" aria-label="Seed"><button id="rnd" class="main">New avatar</button></div>
+<div class="row"><button id="save">Save seed</button><button id="dl">Download PNG</button><button id="pf">Set as profile photo</button></div></div>
+<h2 id="ht">My seeds</h2><div class="grid" id="list"></div></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script type="module">
+try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light'}catch(e){}
+const db=supabase.createClient('https://fhfqytpubeixinrygmyi.supabase.co','sb_publishable_01Bp2oqptmLLM8lXr_nQeQ_yzEmv2RQ');
+const $=i=>document.getElementById(i);
+let engine='visual',HM=null,me,owner=false,names={};
+try{const[a,c]=await Promise.all([import('./vendor/huimian/avatar.js'),import('./vendor/huimian/catalog.js')]);HM={render:a.renderAvatar,presets:c.presets}}catch(e){console.warn(e)}
+
+function rng(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.codePointAt(0),16777619);
+ return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
+const uri=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
+const PAL=[['#0f2a2e','#2a9d8f','#e9c46a','#f4a261','#e76f51'],['#1b1b3a','#693668','#a74482','#f84aa7','#ffd6e0'],['#f6f1e7','#14532d','#b08d57','#1f6f8b','#c2410c'],['#05131f','#00b4d8','#90e0ef','#ffd166','#ef476f'],['#2d1e2f','#f7b267','#f4845f','#f25c54','#fbe8d3'],['#eef2ff','#312e81','#6366f1','#f43f5e','#0ea5e9']];
+
+function visual(seed){
+ const r=rng(seed),n=(a,b)=>a+r()*(b-a),P=PAL[r()*PAL.length|0],col=()=>P[1+(r()*4|0)],style=r()*5|0;
+ let b=`<rect width="400" height="400" fill="${P[0]}"/>`;
+ if(style===0)for(let i=1,k=n(5,11)|0;i<=k;i++){const R=i*200/k,a=n(0,6.28);b+=`<circle cx="200" cy="200" r="${R}" fill="none" stroke="${col()}" stroke-width="${n(2,12)}" stroke-dasharray="${n(20,200)} ${n(8,60)}"/><circle cx="${200+R*Math.cos(a)}" cy="${200+R*Math.sin(a)}" r="${n(5,18)}" fill="${col()}"/>`}
+ if(style===1){const k=n(4,8)|0,w=400/k;for(let y=0;y<k;y++)for(let x=0;x<Math.ceil(k/2);x++){const t=r()*3|0,c=col();for(const X of new Set([x,k-1-x]))b+=t===0?`<circle cx="${X*w+w/2}" cy="${y*w+w/2}" r="${w*.42}" fill="${c}"/>`:t===1?`<rect x="${X*w+4}" y="${y*w+4}" width="${w-8}" height="${w-8}" rx="${w/5}" fill="${c}"/>`:''}}
+ if(style===2)for(let i=0;i<9;i++){const y=i*45+n(-15,15),a=n(20,90);b+=`<path d="M0 ${y}C${n(60,160)} ${y-a} ${n(220,340)} ${y+a} 400 ${y}V400H0Z" fill="${col()}" opacity="${n(.45,.9)}"/>`}
+ if(style===3){const k=n(5,14)|0,c=[col(),col(),col()];for(let i=0;i<k;i++){const R=n(60,190),w=n(10,60),cy=200-R*n(.4,.8);for(let j=0;j<k;j++)b+=`<ellipse cx="200" cy="${cy}" rx="${w/2}" ry="${R/3}" fill="${c[i%3]}" opacity="${n(.08,.2)}" transform="rotate(${j*360/k+i*11} 200 200)"/>`;if(i>3)break}b+=`<circle cx="200" cy="200" r="${n(15,50)}" fill="${col()}"/>`}
+ if(style===4){const w=100;for(let y=0;y<4;y++)for(let x=0;x<4;x++)b+=`<g transform="translate(${x*w} ${y*w}) rotate(${(r()*4|0)*90} 50 50)"><rect width="100" height="100" fill="${col()}"/><path d="M0 0H100A100 100 0 0 1 0 100Z" fill="${col()}"/>${r()<.35?`<circle cx="50" cy="50" r="${n(12,30)}" fill="${P[0]}"/>`:''}</g>`}
+ return`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">${b}</svg>`}
+
+function huimian(seed){
+ const r=rng(seed),any=()=>structuredClone(HM.presets[r()*HM.presets.length|0].config),base=any(),c=structuredClone(base);
+ for(const k of Object.keys(c)){const o=any();if(k!=='colors'&&k in o&&r()<.35)c[k]=o[k]}
+ const hex=()=>{const h=r()*360,s=.35+r()*.5,l=.3+r()*.4,f=n=>{const k=(n+h/30)%12,v=l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1));return Math.round(v*255).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};
+ for(const k in c.colors||{})if(!/skin/i.test(k)&&String(c.colors[k]).startsWith('#'))c.colors[k]=hex();
+ let s;try{s=HM.render(c)}catch(e){s=HM.render(base)}
+ if(!s.includes('xmlns='))s=s.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');return s}
+
+const art=(e,s)=>e==='visual'?uri(visual(s)):HM?uri(huimian(s)):'';
+const show=()=>{$('pv').src=art(engine,$('seed').value||'nexus');document.querySelectorAll('[data-e]').forEach(b=>b.classList.toggle('on',b.dataset.e===engine))};
+const roll=()=>{$('seed').value=Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>x.toString(36).padStart(2,'0')).join('');show()};
+const raster=(size,type)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,size,size);const k=Math.min(size/i.width,size/i.height);g.drawImage(i,(size-i.width*k)/2,(size-i.height*k)/2,i.width*k,i.height*k);ok(c.toDataURL(type,.9))};i.onerror=no;i.src=$('pv').src});
+const say=t=>$('msg').textContent=t;
+
+async function list(){
+ const{data,error}=await db.from('nx_avatars').select('*').order('created_at',{ascending:false});
+ if(error)return say(error.message);
+ $('list').replaceChildren(...data.map(a=>{const d=document.createElement('div');d.className='it';
+  const i=new Image();i.src=art(a.engine,a.seed);i.alt=a.seed;i.onclick=()=>{engine=a.engine;$('seed').value=a.seed;show();scrollTo({top:0,behavior:'smooth'})};
+  d.append(i,document.createElement('br'),owner?`${names[a.email]||a.email} · ${a.seed}`:a.seed,document.createElement('br'));
+  const x=document.createElement('button');x.textContent='Delete';x.onclick=async()=>{if(confirm('Delete this seed?')){await db.from('nx_avatars').delete().eq('id',a.id);list()}};d.append(x);return d}))}
+
+const{data:{session}}=await db.auth.getSession();
+if(!session)say('Please log in to Nexus first.');else{
+ me=session.user.email.toLowerCase();
+ const mem=(await db.from('nx_members').select('*')).data||[];mem.forEach(m=>names[m.email.toLowerCase()]=m.name);
+ const mine=mem.find(m=>m.email.toLowerCase()===me);
+ if(!mine)say('This account has no Nexus access.');else{
+  owner=mine.role==='owner';$('ht').textContent=owner?'Everyone’s seeds':'My seeds';
+  $('app').hidden=false;say('');
+  if(!HM){const b=document.querySelector('[data-e=huimian]');b.disabled=true;say('Huimian files not found in vendor/huimian/.')}
+  document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{engine=b.dataset.e;show()});
+  $('rnd').onclick=roll;$('seed').oninput=show;
+  $('save').onclick=async()=>{const{error}=await db.from('nx_avatars').insert({email:me,engine,seed:$('seed').value.trim()});say(error?(error.code==='23505'?'Already saved.':error.message):'Seed saved.');list()};
+  $('dl').onclick=async()=>{const a=document.createElement('a');a.href=await raster(1024,'image/png');a.download=`nexus-${engine}-${$('seed').value}.png`;a.click()};
+  $('pf').onclick=async()=>{const{error}=await db.from('nx_avatar_pic').upsert({email:me,pic:await raster(192,'image/jpeg')});say(error?error.message:'Profile photo updated.')};
+  roll();list()}}
+</script></body></html>

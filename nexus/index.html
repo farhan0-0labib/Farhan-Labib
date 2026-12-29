@@ -46,6 +46,8 @@ main button:focus-visible,main input:focus-visible,aside a:focus-visible,.chip:f
 main select{font:inherit;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--sheet);color:var(--ink)}
 main input[type=radio],main input[type=checkbox]{width:auto;min-height:0;padding:0;margin-right:6px}
 #mem,#mnm,#mpass,#mnn{width:100%}
+@media(max-width:760px){#view[data-p=devices] .g{grid-template-columns:1fr}}#view[data-p=devices] .c button{white-space:nowrap;margin:3px 0}
+#mpick label{display:inline-block;margin:0 14px 8px 0}
 </style></head>
 <body><header><nav><a class="brand" href="../index.html">Farhan<span>.</span></a><button class="icon-btn menu-btn" aria-label="Menu" onclick="document.querySelector('.navlinks').classList.toggle('open')">☰</button><div class="navlinks"><a href="../index.html">Home</a><a href="../about.html">About</a><a href="../attendance-cloud.html">Attendance</a><a class="active" href="../nexus/">Nexus</a><a href="../projects.html">Projects</a><a href="../blog.html">Blog</a><a href="../social.html">Social</a><a href="../routine.html">Routine</a><a href="../contact.html">Contact</a></div><button class="icon-btn" id="theme">Theme</button></nav></header>
 <main class="wrap"><div class="page-head"><button id="me" class="chip" hidden aria-label="Account"></button><div class="eyebrow">by Farhan Labib</div><h1 class="wm">NEXUS</h1><div class="muted">Internet · CCTV · Network. Everything connected, one center.</div></div>
@@ -70,10 +72,31 @@ let range=60,node='';const RST={1:'power on',3:'software restart',4:'crash',5:'w
 const col=k=>({Online:'var(--ok)',Offline:'var(--bad)',Stale:'var(--warn)',Unknown:'var(--muted)'})[k];
 const gauge=(t,n)=>`<div class="c gauge">${t}<svg viewBox="0 0 120 110"><circle cx="60" cy="55" r="44" fill="none" stroke="var(--grid)" stroke-width="11"/>${n==null?'':`<circle cx="60" cy="55" r="44" fill="none" stroke="var(--accent)" stroke-width="11" stroke-dasharray="${n*2.765} 277" transform="rotate(-90 60 55)"/>`}<text x="60" y="63">${n==null?'–':Math.round(n)+'%'}</text></svg></div>`;
 const pct=a=>a.length?100*a.filter(Boolean).length/a.length:null;
-const timeline=n=>`<div class="c"><ul class="tl">${L.slice(0,n).map(x=>`<li>${esc(x.msg)}<small>${esc(time(x.at))}</small></li>`).join('')||'<li>No events yet</li>'}</ul></div>`;
+const LOGF={All:()=>true,Login:m=>/logged (in|out)/i.test(m),Accounts:m=>/added member|: ?(rm|remove|disable|enable|resend|recover|invite)\w* for|account/i.test(m),Light:m=>/relay|led_|light|schedule/i.test(m),Other:m=>!LOGF.Login(m)&&!LOGF.Accounts(m)&&!LOGF.Light(m)};let logf='All';
+const timeline=(n,f=()=>true)=>`<div class="c"><ul class="tl">${L.filter(f).slice(0,n).map(x=>`<li>${esc(x.msg)}<small>${esc(time(x.at))}</small></li>`).join('')||'<li>No events yet</li>'}</ul></div>`;
 const filter=()=>`<p>${[[60,'1 hour'],[360,'6 hours'],[1000,'All']].map(([n,t])=>`<button data-range="${n}" class="${range===n?'on':''}">${t}</button>`).join(' ')}</p>`;
 let CH={},chN=0,loaded=false,SCH=null;
 const DAYS=[[1,'Mon'],[2,'Tue'],[3,'Wed'],[4,'Thu'],[5,'Fri'],[6,'Sat'],[7,'Sun']],dayTxt=d=>d.length===7?'Every day':DAYS.filter(x=>d.includes(x[0])).map(x=>x[1]).join(' ');
+function mailExtra(){const to=$('mto');to.type='text';to.placeholder='Other emails (comma separated)';
+ to.parentNode.insertAdjacentHTML('beforebegin',`<div id="mpick"><b>Members</b><br><label><input type="checkbox" id="mall"> Select all</label>${MEM.map(m=>`<label><input type="checkbox" class="mchk" value="${esc(m.email)}"> ${esc(m.name)}</label>`).join('')}<br><label><input type="checkbox" id="mauto" checked> Auto name (each member's own name)</label></div>`);
+ $('mst').parentNode.insertAdjacentHTML('beforebegin','<p>Schedule (empty = send now)<br><input type="datetime-local" id="mat"></p><div id="mq"></div>');
+ $('mall').onchange=e=>document.querySelectorAll('.mchk').forEach(c=>c.checked=e.target.checked);loadQueue()}
+async function loadQueue(){const{data}=await db.from('nx_mail_queue').select('id,to_email,subject,send_at,status').order('send_at',{ascending:false}).limit(20);if(!$('mq'))return;
+ $('mq').replaceChildren(...(data||[]).map(q=>{const d=document.createElement('p');d.textContent=`${time(q.send_at)} · ${q.to_email} · ${q.subject} · ${q.status} `;
+  if(q.status==='pending'){const b=document.createElement('button');b.textContent='Cancel';b.onclick=async()=>{await db.from('nx_mail_queue').delete().eq('id',q.id);loadQueue()};d.append(b)}return d}))}
+async function sendMails(){const list=new Map();
+ document.querySelectorAll('.mchk:checked').forEach(c=>list.set(c.value.toLowerCase(),MEM.find(m=>m.email===c.value)?.name));
+ MAIL.to.split(/[,;\s]+/).filter(Boolean).forEach(e=>list.has(e.toLowerCase())||list.set(e.toLowerCase(),null));
+ if(!list.size||[...list.keys()].some(e=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)))return alert('Select members or enter valid emails');
+ if(!MAIL.sub.trim()||!MAIL.msg.trim())return alert('Subject and message are needed');
+ const at=$('mat').value?new Date($('mat').value):null;if(at&&at<=new Date())return alert('Pick a future time');
+ if(!confirm((at?'Schedule':'Send')+' this email to '+list.size+' people?'))return;
+ const auto=$('mauto').checked,st=$('mst');let ok=0,err='';
+ for(const[email,name]of list){st.textContent=`Working ${ok+1}/${list.size}...`;
+  const m={...MAIL,to:email,nm:auto&&name?name:MAIL.nm},row={p_to:email,p_subject:fill(m.sub,m).trim(),p_html:mailHtml(m)};
+  const{error}=at?await db.from('nx_mail_queue').insert({to_email:email,subject:row.p_subject,html:row.p_html,send_at:at.toISOString()}):await db.rpc('nx_send_mail',row);
+  if(error)err=error.message;else ok++}
+ st.textContent=`${at?'Scheduled':'Queued'} ${ok}/${list.size}`+(err?' · '+err:'');loadQueue()}
 async function loadSch(){SCH=(await db.from('nx_schedule').select('*').order('at_time')).data||[];render()}
 const tshort=t=>new Date(t).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 function frame(title,sub,pts,body,bar){const id='c'+(++chN);CH[id]={pts,bar};
@@ -106,7 +129,7 @@ const pill=a=>a?`<b class="${a[1]}">${a[0]}</b> `:'';
 const TL=x=>x==null?null:x<18?['Cool','Stale']:x<=28?['Comfortable','Online']:x<=32?['Warm','Stale']:['Hot','Offline'];
 const HL=x=>x==null?null:x<30?['Dry','Stale']:x<=60?['Comfortable','Online']:x<=70?['Humid','Stale']:['Very humid','Offline'];
 function base(k){const a=M.map(x=>x.data[k]).filter(x=>x!=null).sort((x,y)=>x-y);return a.length>=30?a[Math.floor(a.length*.2)]:null}
-const gasL=(k,x)=>x==null?null:base(k)==null?['Learning','Unknown']:x/base(k)<1.3?['Normal','Online']:x/base(k)<2?['Elevated','Stale']:['High','Offline'];
+const gasL=(k,x)=>{if(x==null)return null;if(x<5)return['No signal, check wiring','Stale'];const b=base(k);if(b==null)return['Learning','Unknown'];const q=x/Math.max(b,100);return q<1.3?['Normal','Online']:q<2?['Elevated','Stale']:['High','Offline']};
 function sensorCards(v,live){const f=(x,u,g)=>live&&x!=null?g(x)+u:'–',on=(x,a)=>live&&x!=null?pill(a):'';
  return `<div class="g">${card('Temperature',f(v.temp,' °C',r1),on(v.temp,TL(v.temp))+'ideal 18–28 °C')}${card('Humidity',f(v.hum,' %',Math.round),on(v.hum,HL(v.hum))+'ideal 30–60 %')}${card('Air quality',f(v.mq135,'',Math.round),on(v.mq135,gasL('mq135',v.mq135))+'vs clean-air level')}${card('Gas / smoke',f(v.mq2,'',Math.round),on(v.mq2,gasL('mq2',v.mq2))+'vs clean-air level')}</div>`}
 function line(title,f,unit){const l=M.slice(0,range).reverse().map(x=>({t:x.at,v:f(x.data)})).filter(x=>x.v!=null);
@@ -173,9 +196,9 @@ function render(){
 <div class="g2"><div class="c"><h3>Profile</h3><label for="nm">Display name</label><input id="nm" maxlength="30" value="${esc(ME.name)}"><p><button data-nm="1">Save name</button></p><small>Shown at the top and in the activity log.</small></div>
 <div class="c"><h3>Password</h3>${ACCSET?'<p class="Stale">Choose a password to finish setting up your account.</p>':''}<label for="np">New password</label><input id="np" type="password" autocomplete="new-password"><label for="np2">Repeat password</label><input id="np2" type="password" autocomplete="new-password"><div class="meter"><i id="pm"></i></div><small id="pt">At least 8 characters</small><p><button data-np="1">Change password</button></p></div>
 <div class="c"><h3>Session</h3>Last sign-in: ${esc(d(SU&&SU.last_sign_in_at))}<br>Account created: ${esc(d(SU&&SU.created_at))}<p><button data-out="1">Log out</button></p></div></div></div>`}
- if(p==='logs')h+=timeline(100);
+ if(p==='logs')h+=`<p>${Object.keys(LOGF).map(k=>`<button data-logf="${k}" class="${logf===k?'on':''}">${k}</button>`).join(' ')}</p>`+timeline(100,x=>LOGF[logf](x.msg||''));
  const typing=document.activeElement?.id==='find';
- $('view').dataset.p=p;$('view').innerHTML=h;if(p==='mail'&&$('mprev'))$('mprev').srcdoc=mailHtml(MAIL);
+ $('view').dataset.p=p;$('view').innerHTML=h;if(p==='mail'&&$('mailf'))mailExtra();if(p==='mail'&&$('mprev'))$('mprev').srcdoc=mailHtml(MAIL);
  if(p==='network'){search();if(typing){const f=$('find');f.focus();f.setSelectionRange(f.value.length,f.value.length)}}
 }
 async function load(){
@@ -207,10 +230,8 @@ $('view').onclick=async e=>{const t=e.target.closest('[data-nm],[data-np],[data-
  if(t.dataset.sadd){const label=($('sl').value||'').trim()||'Schedule',action=$('sa').value,at_time=$('st').value,days=[...document.querySelectorAll('.dchk:checked')].map(x=>+x.value);if(!at_time||!days.length)return alert('Pick a time and at least one day');const{error}=await db.from('nx_schedule').insert({label,action,at_time,days});if(error)return alert(error.message);await db.from('nx_log').insert({msg:ME.name+' added schedule '+label});toast('Schedule added');clearForm();SCH=null;return render()}
  if(t.dataset.stog){const x=SCH.find(y=>String(y.id)===t.dataset.stog);const{error}=await db.from('nx_schedule').update({enabled:!x.enabled}).eq('id',x.id);if(error)return alert(error.message);clearForm();SCH=null;return render()}
  if(t.dataset.sdel){if(!confirm('Delete this schedule?'))return;const{error}=await db.from('nx_schedule').delete().eq('id',t.dataset.sdel);if(error)return alert(error.message);clearForm();SCH=null;return render()}
- if(t.dataset.send){const to=MAIL.to.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to))return alert('Enter a valid email');if(!MAIL.sub.trim()||!MAIL.msg.trim())return alert('Subject and message are needed');if(!confirm('Send this email to '+to+'?'))return;
- const st=$('mst');st.textContent='Sending...';const r0=await db.rpc('nx_send_mail',{p_to:to,p_subject:fill(MAIL.sub,MAIL).trim(),p_html:mailHtml(MAIL)});if(r0.error){st.textContent='';return alert(r0.error.message)}
- for(let i=0;i<15;i++){await new Promise(z=>setTimeout(z,1500));const d=(await db.rpc('nx_mail_status',{p_id:r0.data})).data||{};if(d.code){st.textContent=d.code<300?'Sent':'Failed ('+d.code+'): '+(d.body||'');if(d.code<300)toast('Email sent');return}if(d.err){st.textContent='Failed: '+d.err;return}}
- st.textContent='No answer yet. Check the Brevo logs.';return}
+ if(t.dataset.send)return sendMails();
+ if(t.dataset.logf){logf=t.dataset.logf;return render()}
  if(t.dataset.copy){navigator.clipboard.writeText(location.origin+'/home/#k='+FAM).then(()=>toast('Link copied'));return}
  if(t.dataset.add){const email=($('mem').value||'').trim().toLowerCase(),name=($('mnm').value||'').trim().slice(0,30),mode=document.querySelector('input[name=mm]:checked').value,password=$('mpass').value||'';if(!email||!name)return alert('Email and name are needed');if(mode==='password'&&password.length<8)return alert('The temporary password needs 8+ characters');const m=$('mmsg');m.textContent='Working...';const r=await fn({action:'invite',email,name,mode,password});if(r.error){m.textContent='';return alert(r.error)}await db.from('nx_log').insert({msg:ME.name+' added member '+name+' ('+email+')'});toast(mode==='email'?'Invitation sent':'Account created');clearForm();return loadMe(await sess())}
  if(t.dataset.mact){const em=t.dataset.email,a=t.dataset.mact;if(a==='rm'&&!confirm('Remove '+em+' and delete their account?'))return;const r=await fn({action:a==='rm'?'remove':a,email:em});if(r.error)return alert(r.error);await db.from('nx_log').insert({msg:ME.name+': '+a+' for '+em});toast(a==='rm'?'Member removed':'Email sent');clearForm();return loadMe(await sess())}

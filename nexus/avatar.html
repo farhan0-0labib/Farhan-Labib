@@ -14,11 +14,15 @@ iframe{width:100%;height:calc(100vh - 170px);min-height:520px;border:0;display:b
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;padding:16px}
 .card{background:var(--sheet);border:1px solid var(--line);border-radius:18px;padding:12px;text-align:center;font-size:.8rem}
 .card img{width:100%;aspect-ratio:1;border-radius:14px}.card button{padding:4px 10px;margin:2px}
+.studio{max-width:900px;margin:auto;padding:12px;text-align:center}#hv{position:sticky;top:8px;z-index:2;width:min(260px,62vw);border-radius:28px;background:var(--sheet);box-shadow:0 12px 40px #0003}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.opts button{border-radius:16px;padding:6px;overflow-wrap:anywhere}.opts img{width:100%;aspect-ratio:1;display:block}.opts button.on{outline:3px solid var(--brass)}
+#ed h3{text-transform:capitalize;margin:18px 0 8px}.sw{width:34px;height:34px;padding:0;margin:3px;vertical-align:middle}
 </style></head><body>
-<header><a href="./">← Nexus</a><h1>Avatar Studio</h1><button data-t="h" class="on">Huimian</button><button data-t="v">Visual seed</button><button data-t="s">Saved</button></header>
+<header><a href="./">← Nexus</a><h1>Avatar Studio</h1><button data-t="h" class="on">Customize</button><button data-t="o">Original editor</button><button data-t="v">Visual seed</button><button data-t="s">Saved</button></header>
 <p id="msg" role="status">Loading…</p>
 <div class="bar" id="acts" hidden><button id="save" class="main">Save</button><button id="dl">Download PNG</button><button id="pf">Set profile photo</button></div>
-<iframe id="wb" title="Huimian editor" allow="clipboard-write"></iframe>
+<div class="studio" id="hpane" hidden><img id="hv" alt="Avatar"><div class="bar"><button id="rh">Random</button></div><div class="bar" id="cats"></div><div id="ed"></div></div>
+<iframe hidden id="wb" title="Huimian editor" allow="clipboard-write"></iframe>
 <div id="vpane" hidden><img id="pv" alt="Visual seed"><div class="bar"><button id="rnd">New seed</button><span id="styles"></span></div><div class="bar" id="pals"></div></div>
 <div class="grid" id="list" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -65,7 +69,7 @@ const svgOf=(e,s,c)=>{if(e==='visual')return visual(s,c||{});const x=render(c);r
 const raster=(svg,size,type)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,size,size);const w=i.width||1,h=i.height||1,k=Math.min(size/w,size/h);g.drawImage(i,(size-w*k)/2,(size-h*k)/2,w*k,h*k);ok(c.toDataURL(type,.9))};i.onerror=()=>no(Error('Image failed'));i.src=uri(svg)});
 const download=async(svg,n)=>{const a=document.createElement('a');a.href=await raster(svg,1024,'image/png');a.download=`nexus-${n}.png`;a.click()};
 const setPic=async svg=>{const{error}=await db.from('nx_avatar_pic').upsert({email:me,pic:await raster(svg,192,'image/jpeg')});if(error)throw error;say('Profile photo updated.')};
-const active=async()=>tab==='v'?{engine:'visual',seed,config:{...opt}}:{engine:'huimian',seed:'h-'+Date.now().toString(36),config:await current()};
+const active=async()=>tab==='v'?{engine:'visual',seed,config:{...opt}}:{engine:'huimian',seed:'h-'+Date.now().toString(36),config:tab==='h'?cfg:await current()};
 const guard=f=>async()=>{try{await f()}catch(e){say(e.message)}};
 const btn=(t,f,on)=>{const b=document.createElement('button');b.textContent=t;b.onclick=guard(f);if(on)b.className='on';return b};
 function paint(){$('pv').src=uri(visual(seed,opt));
@@ -76,17 +80,52 @@ async function list(){const{data,error}=await db.from('nx_avatars').select('*').
  $('list').replaceChildren(...data.flatMap(a=>{let svg;try{svg=svgOf(a.engine,a.seed,a.config)}catch(e){return[]}
   const d=document.createElement('div');d.className='card';const i=new Image();i.src=uri(svg);i.alt=a.seed;
   d.append(i,document.createElement('br'),owner?`${names[a.email]||a.email} · ${a.seed}`:a.seed,document.createElement('br'),btn('PNG',()=>download(svg,a.seed)),btn('Profile',()=>setPic(svg)),btn('Delete',async()=>{if(confirm('Delete?')){await db.from('nx_avatars').delete().eq('id',a.id);await list()}}));return[d]}))}
-function go(t){tab=t;$('wb').hidden=t!=='h';$('vpane').hidden=t!=='v';$('list').hidden=t!=='s';$('acts').hidden=t==='s';say('');
+let cfg,M=null,part='Profile';
+const skip=/^(colors|id|name|label|tags?|description|version|seed)$/i;
+const GROUP=[['Profile',/gender|sex|race|species|age/i],['Hair',/hair|bang|fringe|ahoge|braid|tail/i],['Eyes',/eye|pupil|iris|brow|lash/i],['Face',/face|ear|nose|mouth|lip|blush|mark|expression/i],['Clothes',/cloth|collar|outfit|top/i],['Accessories',/./]];
+// option lists come from the library's own catalog
+function lists(mod){const out=[],seen=new Set();const walk=(o,name,d)=>{if(!o||typeof o!=='object'||seen.has(o)||d>3)return;seen.add(o);
+ const items=Array.isArray(o)?o.map(x=>typeof x==='string'?[x,x]:x&&[x.id??x.value??x.key,x.id??x.value??x.key]).filter(x=>x&&typeof x[0]==='string'):Object.entries(o).filter(([,v])=>v&&typeof v==='object'&&(v.label||v.name)).map(([k])=>[k,k]);
+ if(items.length>1)out.push({name,ids:items.map(x=>x[0])});for(const[k,v]of Object.entries(o))walk(v,k,d+1)};
+ for(const[k,v]of Object.entries(mod))walk(v,k,0);return out}
+function model(mod){const pre=mod.presets.map(p=>p.config),all=lists(mod),parts={};
+ for(const k of new Set(pre.flatMap(Object.keys))){if(skip.test(k))continue;const raw=pre.map(c=>c[k]).filter(x=>x!==undefined),multi=raw.some(Array.isArray);
+  const have=[...new Set(raw.flat().filter(x=>['string','number','boolean'].includes(typeof x)))];if(!have.length)continue;
+  const stem=k.toLowerCase().replace(/(style|type|shape|id)$/,'');
+  const score=l=>have.filter(v=>l.ids.includes(v)).length/have.length+(l.name.toLowerCase().includes(stem)?.5:0);
+  const best=all.filter(l=>have.some(v=>l.ids.includes(v))).sort((a,b)=>score(b)-score(a))[0];
+  const vals=typeof have[0]==='boolean'?[true,false]:[...new Set([...have,...(best&&score(best)>=.5?best.ids:[])])];
+  if(vals.length>1)parts[k]={vals,multi}}
+ return{pre,parts}}
+const groupOf=k=>GROUP.find(g=>g[1].test(k))[0];
+const safe=c=>{try{return uri(svgOf('huimian','',c))}catch(e){return''}};
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const paintH=()=>{$('hv').src=safe(cfg)};
+const change=f=>{const c=structuredClone(cfg);f(c);if(!safe(c))return say('Ei combination ta library render korte pare na.');cfg=c;say('');paintH();editor()};
+function editor(){const names=[...GROUP.map(g=>g[0]).filter(n=>Object.keys(M.parts).some(k=>groupOf(k)===n)),'Colors'];if(!names.includes(part))part=names[0];
+ $('cats').replaceChildren(...names.map(n=>btn(n,()=>{part=n;editor()},n===part)));
+ const body=[];
+ if(part==='Colors')for(const k in cfg.colors||{})body.push(el('h3',{textContent:k}),el('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(cfg.colors[k])?cfg.colors[k]:'#888888',onchange:e=>change(c=>c.colors[k]=e.target.value)}),...[...new Set(M.pre.map(c=>c.colors?.[k]).filter(Boolean))].slice(0,18).map(v=>{const b=el('button',{className:'sw',title:v,onclick:()=>change(c=>c.colors[k]=v)});b.style.background=v;return b}));
+ else for(const[k,{vals,multi}]of Object.entries(M.parts)){if(groupOf(k)!==part)continue;
+  const now=[cfg[k]].flat();
+  body.push(el('h3',{textContent:k.replace(/([A-Z])/g,' $1')}),el('div',{className:'opts'},...vals.map(v=>{
+   const set=c=>{if(!multi)c[k]=v;else{const a=[c[k]??[]].flat();c[k]=a.includes(v)?a.filter(x=>x!==v):[...a,v]}};
+   const t=structuredClone(cfg);set(t);
+   return el('button',{className:now.includes(v)?'on':'',onclick:()=>change(set)},el('img',{src:safe(multi?{...cfg,[k]:[v]}:t),loading:'lazy',alt:''}),el('small',{textContent:String(v)}))})))}
+ $('ed').replaceChildren(...body)}
+const randomH=()=>{cfg=structuredClone(M.pre[Math.random()*M.pre.length|0]);paintH();editor()};
+let opened=false;
+function go(t){tab=t;$('hpane').hidden=t!=='h';$('wb').hidden=t!=='o';if(t==='o'&&!opened){opened=true;guard(openEditor)()}$('vpane').hidden=t!=='v';$('list').hidden=t!=='s';$('acts').hidden=t==='s';say('');
  document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='s')guard(list)()}
 guard(async()=>{
  const{data:{session}}=await db.auth.getSession();if(!session)throw Error('Please log in to Nexus first.');
  me=session.user.email.toLowerCase();
  const mem=(await db.from('nx_members').select('*')).data||[];mem.forEach(m=>names[m.email.toLowerCase()]=m.name);
  const mine=mem.find(m=>m.email.toLowerCase()===me);if(!mine)throw Error('This account has no Nexus access.');owner=mine.role==='owner';
- render=(await import(CDN+'src/avatar.js')).renderAvatar;
+ render=(await import(CDN+'src/avatar.js')).renderAvatar;M=model(await import(CDN+'src/catalog.js'));
  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>go(b.dataset.t));
  $('save').onclick=guard(async()=>{const a=await active();const{error}=await db.from('nx_avatars').insert({email:me,...a});say(error?(error.code==='23505'?'Already saved.':error.message):'Saved.')});
  $('dl').onclick=guard(async()=>{const a=await active();await download(svgOf(a.engine,a.seed,a.config),a.seed)});
  $('pf').onclick=guard(async()=>{const a=await active();await setPic(svgOf(a.engine,a.seed,a.config))});
- $('rnd').onclick=roll;roll();go('h');say('Editor loading…');await openEditor();say('')})();
+ $('rnd').onclick=roll;roll();go('h');randomH();$('rh').onclick=randomH})();
 </script></body></html>

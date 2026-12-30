@@ -24,6 +24,7 @@ iframe{width:100%;height:calc(100vh - 170px);min-height:520px;border:0;display:b
 <div class="studio" id="hpane" hidden><img id="hv" alt="Avatar"><div class="avrow"><button id="rh">Random</button></div><div class="avrow" id="cats"></div><div id="ed"></div></div>
 <iframe hidden id="wb" title="Huimian editor" allow="clipboard-write"></iframe>
 <div id="vpane" hidden><img id="pv" alt="Visual seed"><div class="avrow"><button id="rnd">New seed</button><span id="styles"></span></div><div class="avrow" id="pals"></div></div>
+<div class="avrow"><input id="sin" placeholder="Seed paste korun" aria-label="Seed" style="padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--sheet);color:var(--ink)"><button id="sload">Load seed</button><button id="scopy">Copy seed</button></div>
 <div class="grid" id="list" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script type="module">
@@ -79,7 +80,7 @@ const roll=()=>{seed=Math.random().toString(36).slice(2,12);opt={};paint()};
 async function list(){const{data,error}=await db.from('nx_avatars').select('*').order('created_at',{ascending:false});if(error)throw error;
  $('list').replaceChildren(...data.flatMap(a=>{let svg;try{svg=svgOf(a.engine,a.seed,a.config)}catch(e){return[]}
   const d=document.createElement('div');d.className='card';const i=new Image();i.src=uri(svg);i.alt=a.seed;
-  d.append(i,document.createElement('br'),owner?`${names[a.email]||a.email} · ${a.seed}`:a.seed,document.createElement('br'),btn('PNG',()=>download(svg,a.seed)),btn('Profile',()=>setPic(svg)),btn('Delete',async()=>{if(confirm('Delete?')){await db.from('nx_avatars').delete().eq('id',a.id);await list()}}));return[d]}))}
+  d.append(i,document.createElement('br'),btn('Copy seed',async()=>{await navigator.clipboard.writeText(a.seed);say('Copied: '+a.seed)}),document.createElement('br'),owner?`${names[a.email]||a.email} · ${a.seed}`:a.seed,document.createElement('br'),btn('PNG',()=>download(svg,a.seed)),btn('Profile',()=>setPic(svg)),btn('Delete',async()=>{if(confirm('Delete?')){await db.from('nx_avatars').delete().eq('id',a.id);await list()}}));return[d]}))}
 let cfg,M=null,part='Profile';
 const skip=/^(colors|id|name|label|tags?|description|version|seed)$/i;
 const GROUP=[['Profile',/gender|sex|race|species|age/i],['Hair',/hair|bang|fringe|ahoge|braid|tail/i],['Eyes',/eye|pupil|iris|brow|lash/i],['Face',/face|ear|nose|mouth|lip|blush|mark|expression/i],['Clothes',/cloth|collar|outfit|top/i],['Accessories',/./]];
@@ -124,8 +125,15 @@ guard(async()=>{
  const mine=mem.find(m=>m.email.toLowerCase()===me);if(!mine)throw Error('This account has no Nexus access.');owner=mine.role==='owner';
  render=(await import(CDN+'src/avatar.js')).renderAvatar;M=model(await import(CDN+'src/catalog.js'));
  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>go(b.dataset.t));
- $('save').onclick=guard(async()=>{const a=await active();const{error}=await db.from('nx_avatars').insert({email:me,...a});say(error?(error.code==='23505'?'Already saved.':error.message):'Saved.')});
+ $('save').onclick=guard(async()=>{const a=await active();const{error}=await db.from('nx_avatars').insert({email:me,...a});if(!error)$('sin').value=a.seed;say(error?(error.code==='23505'?'Already saved.':error.message):'Saved. Seed: '+a.seed)});
  $('dl').onclick=guard(async()=>{const a=await active();await download(svgOf(a.engine,a.seed,a.config),a.seed)});
  $('pf').onclick=guard(async()=>{const a=await active();await setPic(svgOf(a.engine,a.seed,a.config))});
- $('rnd').onclick=roll;roll();go('h');randomH();$('rh').onclick=randomH})();
+ $('rnd').onclick=roll;
+ $('sload').onclick=guard(async()=>{const q=$('sin').value.trim();if(!q)return;
+  const{data,error}=await db.from('nx_avatars').select('*').eq('seed',q).limit(1);if(error)throw error;const a=data[0];
+  if(a&&a.engine==='huimian'){if(!a.config||!safe(a.config))throw Error('Ei seed er design load kora gelo na.');go('h');cfg=structuredClone(a.config);paintH();editor()}
+  else if(!a&&q.startsWith('h-'))throw Error('Ei Huimian seed apnar dekhar moto saved list e nei.');
+  else{go('v');seed=q;opt={...a?.config};paint()}
+  say('Seed loaded.')});
+ $('scopy').onclick=guard(async()=>{const q=tab==='v'?seed:$('sin').value.trim();if(!q)throw Error('Saved tab theke seed copy korun.');await navigator.clipboard.writeText(q);say('Copied: '+q)});roll();go('h');randomH();$('rh').onclick=randomH})();
 </script></body></html>

@@ -226,7 +226,7 @@ function viewInput(e){const i=e.target.id,K={mto:'to',msb:'sub',mmg:'msg',mbt:'b
 $('view').oninput=viewInput;$('view').onchange=e=>{if(e.target.id==='mtp'||e.target.id==='msk'||e.target.name==='mm')viewInput(e)};
 $('theme').onclick=()=>{const t=['light','dark','amoled'],d=document.documentElement.dataset,n=t[(t.indexOf(d.theme)+1)%3];d.theme=n;try{localStorage.setItem('theme',n)}catch(e){}};
 $('pw').onkeydown=e=>{if(e.key==='Enter')$('in').click()};
-$('view').onclick=async e=>{const t=e.target.closest('[data-nm],[data-np],[data-out],[data-mact],[data-sadd],[data-stog],[data-sdel],[data-send],[data-copy],[data-add],[data-rm],[data-refresh],[data-csv],[data-id],[data-mac],[data-node],[data-range]');if(!t)return;const{id,mac}=t.dataset;let r;
+$('view').onclick=async e=>{const t=e.target.closest('[data-nm],[data-np],[data-out],[data-mact],[data-sadd],[data-stog],[data-sdel],[data-send],[data-copy],[data-add],[data-rm],[data-refresh],[data-csv],[data-id],[data-mac],[data-node],[data-range],[data-logf]');if(!t)return;const{id,mac}=t.dataset;let r;
  if(t.dataset.sadd){const label=($('sl').value||'').trim()||'Schedule',action=$('sa').value,at_time=$('st').value,days=[...document.querySelectorAll('.dchk:checked')].map(x=>+x.value);if(!at_time||!days.length)return alert('Pick a time and at least one day');const{error}=await db.from('nx_schedule').insert({label,action,at_time,days});if(error)return alert(error.message);await db.from('nx_log').insert({msg:ME.name+' added schedule '+label});toast('Schedule added');clearForm();SCH=null;return render()}
  if(t.dataset.stog){const x=SCH.find(y=>String(y.id)===t.dataset.stog);const{error}=await db.from('nx_schedule').update({enabled:!x.enabled}).eq('id',x.id);if(error)return alert(error.message);clearForm();SCH=null;return render()}
  if(t.dataset.sdel){if(!confirm('Delete this schedule?'))return;const{error}=await db.from('nx_schedule').delete().eq('id',t.dataset.sdel);if(error)return alert(error.message);clearForm();SCH=null;return render()}
@@ -267,7 +267,7 @@ function stopRT(){if(ch)db.removeChannel(ch);ch=null;rt=false}
 const sess=async()=>(await db.auth.getSession()).data.session,role=r=>r==='owner'?'Owner':r?'Member':'No access';
 async function loadMe(s){if(!s)return;SU=s.user;const em=s.user.email.toLowerCase();MEM=(await db.from('nx_members').select('*')).data||[];
  ME=MEM.find(x=>x.email.toLowerCase()===em)||{email:em,name:em.split('@')[0],role:null};
- FAM=((await db.from('nx_family').select('token').limit(1)).data||[{}])[0].token||null;
+ FAM=((await db.from('nx_family').select('token').limit(1)).data||[{}])[0]?.token||null;
  PIC=((await db.from('nx_avatar_pic').select('pic').eq('email',em)).data||[{}])[0]?.pic||'';
  $('me').innerHTML=chip();$('me').hidden=false;if(!ME.role)$('msg').textContent='This account has no Nexus access. Ask the owner to add you.';
  if(pw){pw=false;openAcct(true)}render()}

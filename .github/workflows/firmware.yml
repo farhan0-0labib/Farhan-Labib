@@ -1,0 +1,44 @@
+name: Build Nexus firmware
+# Builds both boards in the cloud and puts the .bin files straight into the Nexus "Firmware" tab.
+# Run it from the phone: GitHub > Actions > Build Nexus firmware > Run workflow.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['firmware/**']
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: espressif/idf:release-v5.5
+    strategy:
+      fail-fast: false
+      matrix:
+        dev: [sentinel, controller]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write config.h from the secret
+        env:
+          CFG: ${{ matrix.dev == 'sentinel' && secrets.CONFIG_SENTINEL || secrets.CONFIG_CONTROLLER }}
+        run: printf '%s\n' "$CFG" > firmware/main/config.h
+      - name: Build
+        run: |
+          git config --global --add safe.directory '*'
+          . $IDF_PATH/export.sh
+          cd firmware
+          idf.py set-target esp32
+          idf.py build
+      - name: Publish to Nexus
+        env:
+          SUPA_URL: ${{ secrets.SUPABASE_URL }}
+          SUPA_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          DEV: ${{ matrix.dev }}
+        run: |
+          set -e
+          f=firmware/build/nexus.bin
+          ver=$(grep -m1 '#define FW_VERSION' firmware/main/main.c | cut -d'"' -f2)
+          grep -aq "NXID:$DEV;" "$f" || { echo "This build is not for $DEV (check CONFIG_${DEV^^} secret)"; exit 1; }
+          path="$DEV/$(date +%s)-$ver.bin"
+          size=$(stat -c%s "$f"); sha=$(sha256sum "$f" | cut -d' ' -f1)
+          curl -sf -X POST "$SUPA_URL/storage/v1/object/firmware/$path" -H "Authorization: Bearer $SUPA_KEY" -H "apikey: $SUPA_KEY" -H "Content-Type: application/octet-stream" --data-binary @"$f"
+          curl -sf -X POST "$SUPA_URL/rest/v1/nx_firmware" -H "Authorization: Bearer $SUPA_KEY" -H "apikey: $SUPA_KEY" -H "Content-Type: application/json" \
+            -d "{\"device_id\":\"$DEV\",\"version\":\"$ver\",\"path\":\"$path\",\"sha256\":\"$sha\",\"size\":$size,\"note\":\"built by GitHub\",\"uploaded_by\":\"GitHub\"}"
+          echo "Published $DEV $ver"

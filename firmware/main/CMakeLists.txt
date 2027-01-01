@@ -1,0 +1,1 @@
+idf_component_register(SRCS "main.c" INCLUDE_DIRS "." REQUIRES esp_wifi esp_netif esp_event nvs_flash esp_http_client mbedtls lwip json esp_timer esp_driver_gpio esp_hw_support spi_flash heap esp_system esp_adc esp_rom esp_https_ota app_update)
